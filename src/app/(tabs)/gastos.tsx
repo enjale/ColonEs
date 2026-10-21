@@ -1,5 +1,5 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
@@ -16,18 +16,20 @@ export default function Gastos() {
       <Text style={{ color: c.textoSuave }}>Quincena 1 · {periodo.rangoCorto}</Text>
 
       <View style={ui.fila}>
-        <Link href="/calendario" asChild>
-          <Pressable style={[ui.chip, ui.fila, { borderColor: c.borde, backgroundColor: c.superficie, gap: 6 }]}>
-            <Ionicons name="calendar-outline" size={16} color={c.primario} />
-            <Text style={{ color: c.primario, fontWeight: '600' }}>Calendario</Text>
-          </Pressable>
-        </Link>
-        <Link href="/exportar" asChild>
-          <Pressable style={[ui.chip, ui.fila, { borderColor: c.borde, backgroundColor: c.superficie, gap: 6 }]}>
-            <Ionicons name="download-outline" size={16} color={c.primario} />
-            <Text style={{ color: c.primario, fontWeight: '600' }}>Exportar</Text>
-          </Pressable>
-        </Link>
+        <Pressable
+          onPress={() => router.push('/calendario')}
+          style={[ui.chip, ui.fila, { borderColor: c.borde, backgroundColor: c.superficie, gap: 6 }]}
+        >
+          <Ionicons name="calendar-outline" size={16} color={c.primario} />
+          <Text style={{ color: c.primario, fontWeight: '600' }}>Calendario</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/exportar')}
+          style={[ui.chip, ui.fila, { borderColor: c.borde, backgroundColor: c.superficie, gap: 6 }]}
+        >
+          <Ionicons name="download-outline" size={16} color={c.primario} />
+          <Text style={{ color: c.primario, fontWeight: '600' }}>Exportar</Text>
+        </Pressable>
       </View>
 
       <View style={ui.fila}>
@@ -43,20 +45,22 @@ export default function Gastos() {
         </Tarjeta>
       </View>
 
-      <Link href="/recurrentes" asChild>
-        <Pressable>
-          <Tarjeta estilo={ui.filaEntre}>
-            <Ionicons name="repeat" size={22} color={c.primario} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: c.texto, fontWeight: '700' }}>Gastos recurrentes</Text>
-              <Text style={{ color: c.textoSuave, fontSize: 12 }}>5 activos · $188.75 al mes</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={c.textoSuave} />
-          </Tarjeta>
-        </Pressable>
-      </Link>
+      <Pressable onPress={() => router.push('/recurrentes')}>
+        <Tarjeta estilo={ui.filaEntre}>
+          <Ionicons name="repeat" size={22} color={c.primario} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.texto, fontWeight: '700' }}>Gastos recurrentes</Text>
+            <Text style={{ color: c.textoSuave, fontSize: 12 }}>5 activos · $188.75 al mes</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={c.textoSuave} />
+        </Tarjeta>
+      </Pressable>
 
-      <Opciones columnas seleccionada={0} opciones={[{ titulo: 'Todos' }, { titulo: 'Pagados' }, { titulo: 'Pendientes' }]} />
+      <Opciones
+        columnas
+        seleccionada={0}
+        opciones={[{ titulo: 'Todos' }, { titulo: 'Pagados' }, { titulo: 'Pendientes' }]}
+      />
 
       <Tarjeta>
         {gastos.map((g, i) => (
