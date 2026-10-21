@@ -1,0 +1,325 @@
+// Piezas básicas de la maqueta. Solo presentación: sin estado ni validaciones.
+import { Ionicons, IoniconsIconName } from '@react-native-vector-icons/ionicons';
+import { ReactNode } from 'react';
+import { Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
+
+import { Categoria, categorias, EstadoGasto } from '@/data/maqueta';
+import { espacio, radio, useColores } from '@/theme/colores';
+import { formatoMonto } from '@/utils/formato';
+
+export function Tarjeta({ children, estilo }: { children: ReactNode; estilo?: StyleProp<ViewStyle> }) {
+  const c = useColores();
+  return (
+    <View style={[styles.tarjeta, { backgroundColor: c.superficie, borderColor: c.borde }, estilo]}>{children}</View>
+  );
+}
+
+export function TituloSeccion({ children, accion }: { children: string; accion?: ReactNode }) {
+  const c = useColores();
+  return (
+    <View style={styles.filaEntre}>
+      <Text style={[styles.tituloSeccion, { color: c.texto }]}>{children}</Text>
+      {accion}
+    </View>
+  );
+}
+
+export function Texto({ children, suave, estilo }: { children: ReactNode; suave?: boolean; estilo?: object }) {
+  const c = useColores();
+  return <Text style={[{ color: suave ? c.textoSuave : c.texto, fontSize: 14 }, estilo]}>{children}</Text>;
+}
+
+type VarianteBoton = 'primario' | 'exito' | 'secundario' | 'peligro';
+
+export function Boton({
+  titulo,
+  variante = 'primario',
+  icono,
+  onPress,
+}: {
+  titulo: string;
+  variante?: VarianteBoton;
+  icono?: IoniconsIconName;
+  onPress?: () => void;
+}) {
+  const c = useColores();
+  const fondo = { primario: c.primario, exito: c.exito, secundario: c.superficie, peligro: c.peligroSuave }[variante];
+  const texto = { primario: c.sobrePrimario, exito: '#FFFFFF', secundario: c.primario, peligro: c.peligro }[variante];
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.boton,
+        { backgroundColor: fondo, opacity: pressed ? 0.85 : 1 },
+        variante === 'secundario' && { borderWidth: 1, borderColor: c.borde },
+      ]}
+    >
+      {icono && <Ionicons name={icono} size={18} color={texto} />}
+      <Text style={[styles.botonTexto, { color: texto }]}>{titulo}</Text>
+    </Pressable>
+  );
+}
+
+export function Campo({
+  etiqueta,
+  placeholder,
+  valor,
+  prefijo,
+  tipo = 'texto',
+  ayuda,
+}: {
+  etiqueta: string;
+  placeholder?: string;
+  valor?: string;
+  prefijo?: string;
+  tipo?: 'texto' | 'correo' | 'clave' | 'numero';
+  ayuda?: string;
+}) {
+  const c = useColores();
+  return (
+    <View style={{ gap: espacio.xs }}>
+      <Text style={[styles.etiqueta, { color: c.texto }]}>{etiqueta}</Text>
+      <View style={[styles.campo, { backgroundColor: c.superficie, borderColor: c.borde }]}>
+        {prefijo && <Text style={[styles.prefijo, { color: c.textoSuave }]}>{prefijo}</Text>}
+        <TextInput
+          defaultValue={valor}
+          placeholder={placeholder}
+          placeholderTextColor={c.textoSuave}
+          secureTextEntry={tipo === 'clave'}
+          keyboardType={tipo === 'numero' ? 'decimal-pad' : tipo === 'correo' ? 'email-address' : 'default'}
+          autoCapitalize={tipo === 'correo' || tipo === 'clave' ? 'none' : 'sentences'}
+          style={[styles.entrada, { color: c.texto }]}
+        />
+      </View>
+      {ayuda && <Text style={{ color: c.textoSuave, fontSize: 12 }}>{ayuda}</Text>}
+    </View>
+  );
+}
+
+// Grupo de opciones tipo radio; la opción marcada es fija en la maqueta
+export function Opciones({
+  opciones,
+  seleccionada,
+  columnas = false,
+}: {
+  opciones: { titulo: string; detalle?: string }[];
+  seleccionada: number;
+  columnas?: boolean;
+}) {
+  const c = useColores();
+  return (
+    <View style={columnas ? styles.filaEnvuelta : { gap: espacio.sm }}>
+      {opciones.map((o, i) => {
+        const activa = i === seleccionada;
+        return (
+          <Pressable
+            key={o.titulo}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: activa }}
+            style={[
+              columnas ? styles.chip : styles.opcion,
+              {
+                backgroundColor: activa ? c.primarioSuave : c.superficie,
+                borderColor: activa ? c.primario : c.borde,
+              },
+            ]}
+          >
+            {!columnas && (
+              <Ionicons name={activa ? 'radio-button-on' : 'radio-button-off'} size={20} color={activa ? c.primario : c.textoSuave} />
+            )}
+            <View style={{ flexShrink: 1 }}>
+              <Text style={{ color: activa ? c.primario : c.texto, fontWeight: '600' }}>{o.titulo}</Text>
+              {o.detalle && <Text style={{ color: c.textoSuave, fontSize: 12 }}>{o.detalle}</Text>}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Casilla({ titulo, detalle, marcada }: { titulo: string; detalle?: string; marcada: boolean }) {
+  const c = useColores();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: marcada }}
+      style={[styles.opcion, { backgroundColor: c.superficie, borderColor: marcada ? c.primario : c.borde }]}
+    >
+      <Ionicons name={marcada ? 'checkbox' : 'square-outline'} size={22} color={marcada ? c.primario : c.textoSuave} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: c.texto, fontWeight: '600' }}>{titulo}</Text>
+        {detalle && <Text style={{ color: c.textoSuave, fontSize: 12 }}>{detalle}</Text>}
+      </View>
+    </Pressable>
+  );
+}
+
+export function Interruptor({ titulo, detalle, activo }: { titulo: string; detalle?: string; activo: boolean }) {
+  const c = useColores();
+  return (
+    <View style={styles.filaEntre}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: c.texto, fontWeight: '600' }}>{titulo}</Text>
+        {detalle && <Text style={{ color: c.textoSuave, fontSize: 12 }}>{detalle}</Text>}
+      </View>
+      <Switch value={activo} trackColor={{ true: c.exito, false: c.borde }} thumbColor="#FFFFFF" />
+    </View>
+  );
+}
+
+export function Avatar({ categoria }: { categoria: Categoria }) {
+  const cat = categorias[categoria];
+  return (
+    <View style={[styles.avatar, { backgroundColor: cat.fondo }]}>
+      <Text style={{ color: cat.texto, fontWeight: '700' }}>{cat.nombre[0]}</Text>
+    </View>
+  );
+}
+
+export function Insignia({ estado }: { estado: EstadoGasto | 'programado' | 'aplicado' }) {
+  const c = useColores();
+  const estilos = {
+    pagado: { fondo: c.exitoSuave, texto: c.exito, etiqueta: 'Pagado' },
+    aplicado: { fondo: c.exitoSuave, texto: c.exito, etiqueta: 'Aplicado' },
+    pendiente: { fondo: c.pendienteSuave, texto: c.pendiente, etiqueta: 'Pendiente' },
+    programado: { fondo: c.primarioSuave, texto: c.primario, etiqueta: 'Programado' },
+  }[estado];
+  return (
+    <View style={[styles.insignia, { backgroundColor: estilos.fondo }]}>
+      <Text style={{ color: estilos.texto, fontSize: 11, fontWeight: '700' }}>{estilos.etiqueta}</Text>
+    </View>
+  );
+}
+
+export function FilaMovimiento({
+  categoria,
+  nombre,
+  detalle,
+  monto,
+  estado,
+  esIngreso,
+  pie,
+}: {
+  categoria?: Categoria;
+  nombre: string;
+  detalle: string;
+  monto: number;
+  estado?: EstadoGasto | 'programado' | 'aplicado';
+  esIngreso?: boolean;
+  pie?: ReactNode;
+}) {
+  const c = useColores();
+  return (
+    <View style={{ gap: espacio.sm }}>
+      <View style={styles.fila}>
+        {categoria ? (
+          <Avatar categoria={categoria} />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: c.exitoSuave }]}>
+            <Ionicons name="add" size={20} color={c.exito} />
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.texto, fontWeight: '600' }} numberOfLines={1}>
+            {nombre}
+          </Text>
+          <Text style={{ color: c.textoSuave, fontSize: 12 }}>{detalle}</Text>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <Text style={{ color: esIngreso ? c.exito : c.texto, fontWeight: '700' }}>
+            {esIngreso ? '+' : ''}
+            {formatoMonto(monto)}
+          </Text>
+          {estado && <Insignia estado={estado} />}
+        </View>
+      </View>
+      {pie}
+    </View>
+  );
+}
+
+export function Separador() {
+  const c = useColores();
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.borde, marginVertical: espacio.md }} />;
+}
+
+export function BarraProgreso({ porcentaje }: { porcentaje: number }) {
+  const c = useColores();
+  const color = porcentaje > 100 ? c.peligro : porcentaje >= 80 ? '#F87171' : c.primario;
+  return (
+    <View style={[styles.barra, { backgroundColor: c.superficieAlt }]}>
+      <View style={{ width: `${Math.min(porcentaje, 100)}%`, backgroundColor: color, height: '100%', borderRadius: 99 }} />
+    </View>
+  );
+}
+
+export function FilaDato({ etiqueta, valor, fuerte, color }: { etiqueta: string; valor: string; fuerte?: boolean; color?: string }) {
+  const c = useColores();
+  return (
+    <View style={[styles.filaEntre, { paddingVertical: 6 }]}>
+      <Text style={{ color: fuerte ? c.texto : c.textoSuave, fontWeight: fuerte ? '700' : '400' }}>{etiqueta}</Text>
+      <Text style={{ color: color ?? c.texto, fontWeight: fuerte ? '800' : '600' }}>{valor}</Text>
+    </View>
+  );
+}
+
+export function Aviso({ tipo, titulo, detalle }: { tipo: 'peligro' | 'alerta' | 'info'; titulo: string; detalle?: string }) {
+  const c = useColores();
+  const fondo = { peligro: c.peligro, alerta: c.peligroSuave, info: c.primarioSuave }[tipo];
+  const texto = { peligro: '#FFFFFF', alerta: c.peligro, info: c.primario }[tipo];
+  const icono: IoniconsIconName = tipo === 'info' ? 'information-circle' : tipo === 'peligro' ? 'alert-circle' : 'warning';
+  return (
+    <View style={[styles.aviso, { backgroundColor: fondo }]}>
+      <Ionicons name={icono} size={22} color={texto} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: texto, fontWeight: '700' }}>{titulo}</Text>
+        {detalle && <Text style={{ color: texto, fontSize: 12, opacity: 0.9 }}>{detalle}</Text>}
+      </View>
+    </View>
+  );
+}
+
+export const styles = StyleSheet.create({
+  tarjeta: { borderRadius: radio.lg, borderWidth: StyleSheet.hairlineWidth, padding: espacio.lg },
+  tituloSeccion: { fontSize: 16, fontWeight: '700' },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio.md },
+  filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacio.md },
+  filaEnvuelta: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.sm },
+  boton: {
+    height: 48,
+    borderRadius: radio.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espacio.sm,
+    paddingHorizontal: espacio.lg,
+  },
+  botonTexto: { fontSize: 16, fontWeight: '600' },
+  etiqueta: { fontSize: 14, fontWeight: '600' },
+  campo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: radio.md,
+    paddingHorizontal: espacio.md,
+    height: 48,
+  },
+  prefijo: { fontSize: 16, marginRight: espacio.xs },
+  entrada: { flex: 1, fontSize: 16, height: '100%' },
+  opcion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacio.md,
+    borderWidth: 1,
+    borderRadius: radio.md,
+    padding: espacio.md,
+  },
+  chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: espacio.md, paddingVertical: espacio.sm },
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  insignia: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
+  barra: { height: 8, borderRadius: 99, overflow: 'hidden' },
+  aviso: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, borderRadius: radio.md, padding: espacio.md },
+});
