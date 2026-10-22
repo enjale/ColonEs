@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Aviso, FilaMovimiento, Separador, Tarjeta, TituloSeccion } from '@/components/ui';
 import { categorias, gastos, ingresosExtra, periodo, resumen } from '@/data/maqueta';
+import { useSesion } from '@/context/sesion';
 import { degradado, espacio, radio, useColores } from '@/theme/colores';
-import { formatoMonto } from '@/utils/formato';
+import { formatoMonto, saludoSegunHora } from '@/utils/formato';
 
 const indicadores: { etiqueta: string; valor: number; icono: IoniconsIconName; ruta: Href }[] = [
   { etiqueta: 'Ingresos', valor: resumen.ingresos, icono: 'arrow-down-circle-outline', ruta: '/ingresos' },
@@ -26,6 +27,8 @@ const accesos: { etiqueta: string; icono: IoniconsIconName; ruta: Href }[] = [
 export default function Inicio() {
   const c = useColores();
   const insets = useSafeAreaInsets();
+  const { usuario } = useSesion();
+  const saludo = saludoSegunHora(new Date().getHours());
   const [internet, gasolina, cine] = gastos;
   const comision = ingresosExtra[0];
 
@@ -51,7 +54,7 @@ export default function Inicio() {
           </Pressable>
         </View>
 
-        <Text style={styles.saludo}>¡Hola de nuevo!</Text>
+        <Text style={styles.saludo}>{usuario ? `${saludo}, ${usuario.nombre}` : saludo}</Text>
         <View style={styles.filaEntre}>
           <Text style={styles.periodo}>{periodo.nombre}</Text>
           <View style={styles.pastilla}>

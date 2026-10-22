@@ -3,10 +3,12 @@ import { Text } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
 import { Boton, Campo, FilaDato, Opciones, Tarjeta } from '@/components/ui';
+import { useSesion } from '@/context/sesion';
 import { espacio, useColores } from '@/theme/colores';
 
 export default function Configuracion() {
   const c = useColores();
+  const { cerrarSesion } = useSesion();
 
   return (
     <Pantalla>
@@ -28,7 +30,15 @@ export default function Configuracion() {
         <FilaDato etiqueta="Versión" valor="Maqueta 0.1" />
       </Tarjeta>
 
-      <Boton titulo="Cerrar sesión" variante="peligro" icono="log-out-outline" onPress={() => router.replace('/')} />
+      <Boton
+        titulo="Cerrar sesión"
+        variante="peligro"
+        icono="log-out-outline"
+        onPress={() => {
+          cerrarSesion();
+          router.replace('/');
+        }}
+      />
     </Pantalla>
   );
 }

@@ -1,12 +1,28 @@
 import { Link, router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
-import { Boton, Campo } from '@/components/ui';
+import { Aviso, Boton, Campo } from '@/components/ui';
+import { useSesion } from '@/context/sesion';
 import { espacio, useColores } from '@/theme/colores';
 
 export default function IniciarSesion() {
   const c = useColores();
+  const { iniciarSesion } = useSesion();
+  const [usuario, setUsuario] = useState('');
+  const [clave, setClave] = useState('');
+  const [error, setError] = useState(false);
+
+  const entrar = () => {
+    if (iniciarSesion(usuario, clave)) {
+      setError(false);
+      router.replace('/inicio');
+    } else {
+      setError(true);
+      setClave('');
+    }
+  };
 
   return (
     <Pantalla conAreaSuperior estiloContenido={{ flexGrow: 1, justifyContent: 'center' }}>
@@ -20,14 +36,33 @@ export default function IniciarSesion() {
 
       <View style={{ gap: espacio.xs }}>
         <Text style={[styles.titulo, { color: c.texto }]}>Iniciar sesión</Text>
-        <Text style={{ color: c.textoSuave }}>Ingresa con tu correo y contraseña.</Text>
+        <Text style={{ color: c.textoSuave }}>Ingresa con tu usuario y contraseña.</Text>
       </View>
 
-      <Campo etiqueta="Correo electrónico" placeholder="tucorreo@ejemplo.com" tipo="correo" />
-      <Campo etiqueta="Contraseña" placeholder="••••••••" tipo="clave" />
+      <Campo
+        etiqueta="Usuario"
+        placeholder="Tu usuario"
+        tipo="usuario"
+        texto={usuario}
+        alCambiar={(t) => {
+          setUsuario(t);
+          setError(false);
+        }}
+      />
+      <Campo
+        etiqueta="Contraseña"
+        placeholder="••••••••"
+        tipo="clave"
+        texto={clave}
+        alCambiar={(t) => {
+          setClave(t);
+          setError(false);
+        }}
+      />
+      {error && <Aviso tipo="alerta" titulo="Usuario o contraseña incorrectos." />}
       <Text style={{ color: c.primario, fontWeight: '600', textAlign: 'right' }}>¿Olvidaste tu contraseña?</Text>
 
-      <Boton titulo="Entrar" onPress={() => router.replace('/inicio')} />
+      <Boton titulo="Entrar" onPress={entrar} />
 
       <Text style={{ color: c.textoSuave, textAlign: 'center' }}>
         ¿No tienes cuenta?{' '}

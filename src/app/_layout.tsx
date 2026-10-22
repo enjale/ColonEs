@@ -1,13 +1,14 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { SesionProvider } from '@/context/sesion';
 import { useColores } from '@/theme/colores';
 
 export default function RootLayout() {
   const c = useColores();
 
   return (
-    <>
+    <SesionProvider>
       <StatusBar style="auto" />
       <Stack
         screenOptions={{
@@ -36,6 +37,6 @@ export default function RootLayout() {
         <Stack.Screen name="exportar" options={{ title: 'Exportar a Excel' }} />
         <Stack.Screen name="configuracion" options={{ title: 'Configuración' }} />
       </Stack>
-    </>
+    </SesionProvider>
   );
 }

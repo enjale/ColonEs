@@ -69,13 +69,18 @@ export function Campo({
   prefijo,
   tipo = 'texto',
   ayuda,
+  texto,
+  alCambiar,
 }: {
   etiqueta: string;
   placeholder?: string;
   valor?: string;
   prefijo?: string;
-  tipo?: 'texto' | 'correo' | 'clave' | 'numero';
+  tipo?: 'texto' | 'usuario' | 'correo' | 'clave' | 'numero';
   ayuda?: string;
+  // Para campos controlados (ej. login); si se omiten, el campo es libre
+  texto?: string;
+  alCambiar?: (texto: string) => void;
 }) {
   const c = useColores();
   return (
@@ -85,11 +90,14 @@ export function Campo({
         {prefijo && <Text style={[styles.prefijo, { color: c.textoSuave }]}>{prefijo}</Text>}
         <TextInput
           defaultValue={valor}
+          value={texto}
+          onChangeText={alCambiar}
           placeholder={placeholder}
           placeholderTextColor={c.textoSuave}
           secureTextEntry={tipo === 'clave'}
           keyboardType={tipo === 'numero' ? 'decimal-pad' : tipo === 'correo' ? 'email-address' : 'default'}
-          autoCapitalize={tipo === 'correo' || tipo === 'clave' ? 'none' : 'sentences'}
+          autoCapitalize={tipo === 'texto' ? 'sentences' : 'none'}
+          autoCorrect={tipo === 'texto'}
           style={[styles.entrada, { color: c.texto }]}
         />
       </View>
