@@ -51,10 +51,10 @@ export default function Calendario() {
               <View key={i} style={styles.celda}>
                 {dia && (
                   <View style={[styles.dia, esHoy && { backgroundColor: c.primario }]}>
-                    <Text style={{ color: esHoy ? '#FFFFFF' : c.texto, fontWeight: esHoy ? '800' : '500' }}>{dia}</Text>
+                    <Text style={{ color: esHoy ? c.sobrePrimario : c.texto, fontWeight: esHoy ? '800' : '500' }}>{dia}</Text>
                     <View style={styles.puntos}>
                       {(marcasOctubre[dia] ?? []).map((m) => (
-                        <View key={m} style={[styles.punto, { backgroundColor: esHoy ? '#FFFFFF' : colorMarca(c, m) }]} />
+                        <View key={m} style={[styles.punto, { backgroundColor: esHoy ? c.sobrePrimario : colorMarca(c, m) }]} />
                       ))}
                     </View>
                   </View>

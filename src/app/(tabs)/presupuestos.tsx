@@ -33,7 +33,7 @@ export default function Presupuestos() {
             key={p.categoria}
             estilo={{
               gap: espacio.sm,
-              borderColor: superado ? c.peligro : alerta ? '#F87171' : c.borde,
+              borderColor: superado ? c.peligro : alerta ? c.peligroMedio : c.borde,
               borderWidth: superado || alerta ? 1 : undefined,
             }}
           >

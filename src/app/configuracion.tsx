@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
 import { Boton, Campo, FilaDato, Opciones, Tarjeta } from '@/components/ui';
@@ -34,9 +34,10 @@ export default function Configuracion() {
         titulo="Cerrar sesión"
         variante="peligro"
         icono="log-out-outline"
-        onPress={() => {
-          cerrarSesion();
-          router.replace('/');
+        onPress={async () => {
+          const error = await cerrarSesion();
+          if (error) Alert.alert('No se pudo cerrar sesión', error);
+          else router.replace('/');
         }}
       />
     </Pantalla>

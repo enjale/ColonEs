@@ -1,6 +1,6 @@
 import { Ionicons, IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Href, router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
 import { Boton, Separador, Tarjeta, styles as ui } from '@/components/ui';
@@ -64,13 +64,13 @@ export default function Mas() {
     <Pantalla>
       <Tarjeta estilo={ui.fila}>
         <View style={[ui.avatar, { backgroundColor: c.primario, width: 48, height: 48, borderRadius: 24 }]}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18 }}>
+          <Text style={{ color: c.sobrePrimario, fontWeight: '800', fontSize: 18 }}>
             {usuario ? usuario.nombre.charAt(0).toUpperCase() : 'U'}
           </Text>
         </View>
         <View>
           <Text style={{ color: c.texto, fontWeight: '700', fontSize: 16 }}>{usuario?.nombre ?? 'Usuario de prueba'}</Text>
-          <Text style={{ color: c.textoSuave }}>{usuario ? `@${usuario.usuario}` : 'tucorreo@ejemplo.com'}</Text>
+          <Text style={{ color: c.textoSuave }}>{usuario?.correo ?? 'tucorreo@ejemplo.com'}</Text>
         </View>
       </Tarjeta>
 
@@ -103,9 +103,10 @@ export default function Mas() {
         titulo="Cerrar sesión"
         variante="peligro"
         icono="log-out-outline"
-        onPress={() => {
-          cerrarSesion();
-          router.replace('/');
+        onPress={async () => {
+          const error = await cerrarSesion();
+          if (error) Alert.alert('No se pudo cerrar sesión', error);
+          else router.replace('/');
         }}
       />
     </Pantalla>

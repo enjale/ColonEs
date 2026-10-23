@@ -24,7 +24,10 @@ export const traducirErrorAuth = (errorCode: string): string => {
       return 'Error de conexión. Revisa tu conexión a internet.';
     case 'auth/too-many-requests':
       return 'Demasiados intentos fallidos. Intenta más tarde.';
+    case 'auth/operation-not-allowed':
+      return 'El inicio de sesión con correo no está activado en Firebase.';
     default:
+      console.warn('Error de autenticación sin traducir:', errorCode);
       return 'Ocurrió un error inesperado al procesar tu solicitud.';
   }
 };

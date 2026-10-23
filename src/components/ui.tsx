@@ -1,7 +1,7 @@
-// Piezas básicas de la maqueta. Solo presentación: sin estado ni validaciones.
+// Piezas básicas de la interfaz. Solo presentación: sin validaciones.
 import { Ionicons, IoniconsIconName } from '@react-native-vector-icons/ionicons';
-import { ReactNode } from 'react';
-import { Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
 
 import { Categoria, categorias, EstadoGasto } from '@/data/maqueta';
 import { espacio, radio, useColores } from '@/theme/colores';
@@ -36,27 +36,36 @@ export function Boton({
   variante = 'primario',
   icono,
   onPress,
+  cargando,
 }: {
   titulo: string;
   variante?: VarianteBoton;
   icono?: IoniconsIconName;
   onPress?: () => void;
+  // Muestra un indicador y bloquea el botón mientras termina una operación
+  cargando?: boolean;
 }) {
   const c = useColores();
   const fondo = { primario: c.primario, exito: c.exito, secundario: c.superficie, peligro: c.peligroSuave }[variante];
-  const texto = { primario: c.sobrePrimario, exito: '#FFFFFF', secundario: c.primario, peligro: c.peligro }[variante];
+  const texto = { primario: c.sobrePrimario, exito: c.sobrePrimario, secundario: c.primario, peligro: c.peligro }[variante];
 
   return (
     <Pressable
       onPress={onPress}
+      disabled={cargando}
       accessibilityRole="button"
+      accessibilityState={{ busy: cargando, disabled: cargando }}
       style={({ pressed }) => [
         styles.boton,
-        { backgroundColor: fondo, opacity: pressed ? 0.85 : 1 },
+        { backgroundColor: fondo, opacity: cargando ? 0.7 : pressed ? 0.85 : 1 },
         variante === 'secundario' && { borderWidth: 1, borderColor: c.borde },
       ]}
     >
-      {icono && <Ionicons name={icono} size={18} color={texto} />}
+      {cargando ? (
+        <ActivityIndicator color={texto} />
+      ) : (
+        icono && <Ionicons name={icono} size={18} color={texto} />
+      )}
       <Text style={[styles.botonTexto, { color: texto }]}>{titulo}</Text>
     </Pressable>
   );
@@ -71,6 +80,7 @@ export function Campo({
   ayuda,
   texto,
   alCambiar,
+  linea,
 }: {
   etiqueta: string;
   placeholder?: string;
@@ -81,40 +91,67 @@ export function Campo({
   // Para campos controlados (ej. login); si se omiten, el campo es libre
   texto?: string;
   alCambiar?: (texto: string) => void;
+  // Estilo de solo línea inferior, sin caja (login)
+  linea?: boolean;
 }) {
   const c = useColores();
+  // En contraseñas, el ojo alterna entre ocultar y mostrar lo escrito
+  const [claveVisible, setClaveVisible] = useState(false);
+  const [enfocado, setEnfocado] = useState(false);
   return (
-    <View style={{ gap: espacio.xs }}>
-      <Text style={[styles.etiqueta, { color: c.texto }]}>{etiqueta}</Text>
-      <View style={[styles.campo, { backgroundColor: c.superficie, borderColor: c.borde }]}>
+    <View style={{ gap: linea ? 2 : espacio.xs }}>
+      <Text style={linea ? [styles.etiquetaLinea, { color: c.textoSuave }] : [styles.etiqueta, { color: c.texto }]}>
+        {etiqueta}
+      </Text>
+      <View
+        style={
+          linea
+            ? [styles.campoLinea, { borderBottomColor: enfocado ? c.primario : c.borde }]
+            : [styles.campo, { backgroundColor: c.superficie, borderColor: c.borde }]
+        }
+      >
         {prefijo && <Text style={[styles.prefijo, { color: c.textoSuave }]}>{prefijo}</Text>}
         <TextInput
           defaultValue={valor}
           value={texto}
           onChangeText={alCambiar}
+          onFocus={() => setEnfocado(true)}
+          onBlur={() => setEnfocado(false)}
           placeholder={placeholder}
           placeholderTextColor={c.textoSuave}
-          secureTextEntry={tipo === 'clave'}
+          secureTextEntry={tipo === 'clave' && !claveVisible}
           keyboardType={tipo === 'numero' ? 'decimal-pad' : tipo === 'correo' ? 'email-address' : 'default'}
           autoCapitalize={tipo === 'texto' ? 'sentences' : 'none'}
           autoCorrect={tipo === 'texto'}
-          style={[styles.entrada, { color: c.texto }]}
+          style={[styles.entrada, { color: c.texto }, linea && { outlineWidth: 0 }]}
         />
+        {tipo === 'clave' && (
+          <Pressable
+            onPress={() => setClaveVisible(!claveVisible)}
+            accessibilityRole="button"
+            accessibilityLabel={claveVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            hitSlop={8}
+          >
+            <Ionicons name={claveVisible ? 'eye-off-outline' : 'eye-outline'} size={22} color={c.textoSuave} />
+          </Pressable>
+        )}
       </View>
       {ayuda && <Text style={{ color: c.textoSuave, fontSize: 12 }}>{ayuda}</Text>}
     </View>
   );
 }
 
-// Grupo de opciones tipo radio; la opción marcada es fija en la maqueta
+// Grupo de opciones tipo radio; sin alElegir la opción marcada es fija (maqueta). -1 = ninguna
 export function Opciones({
   opciones,
   seleccionada,
   columnas = false,
+  alElegir,
 }: {
   opciones: { titulo: string; detalle?: string }[];
   seleccionada: number;
   columnas?: boolean;
+  alElegir?: (indice: number) => void;
 }) {
   const c = useColores();
   return (
@@ -124,6 +161,7 @@ export function Opciones({
         return (
           <Pressable
             key={o.titulo}
+            onPress={alElegir && (() => alElegir(i))}
             accessibilityRole="radio"
             accessibilityState={{ checked: activa }}
             style={[
@@ -148,10 +186,21 @@ export function Opciones({
   );
 }
 
-export function Casilla({ titulo, detalle, marcada }: { titulo: string; detalle?: string; marcada: boolean }) {
+export function Casilla({
+  titulo,
+  detalle,
+  marcada,
+  alCambiar,
+}: {
+  titulo: string;
+  detalle?: string;
+  marcada: boolean;
+  alCambiar?: (marcada: boolean) => void;
+}) {
   const c = useColores();
   return (
     <Pressable
+      onPress={alCambiar && (() => alCambiar(!marcada))}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: marcada }}
       style={[styles.opcion, { backgroundColor: c.superficie, borderColor: marcada ? c.primario : c.borde }]}
@@ -173,7 +222,7 @@ export function Interruptor({ titulo, detalle, activo }: { titulo: string; detal
         <Text style={{ color: c.texto, fontWeight: '600' }}>{titulo}</Text>
         {detalle && <Text style={{ color: c.textoSuave, fontSize: 12 }}>{detalle}</Text>}
       </View>
-      <Switch value={activo} trackColor={{ true: c.exito, false: c.borde }} thumbColor="#FFFFFF" />
+      <Switch value={activo} trackColor={{ true: c.exito, false: c.borde }} thumbColor={c.sobrePrimario} />
     </View>
   );
 }
@@ -256,7 +305,7 @@ export function Separador() {
 
 export function BarraProgreso({ porcentaje }: { porcentaje: number }) {
   const c = useColores();
-  const color = porcentaje > 100 ? c.peligro : porcentaje >= 80 ? '#F87171' : c.primario;
+  const color = porcentaje > 100 ? c.peligro : porcentaje >= 80 ? c.peligroMedio : c.primario;
   return (
     <View style={[styles.barra, { backgroundColor: c.superficieAlt }]}>
       <View style={{ width: `${Math.min(porcentaje, 100)}%`, backgroundColor: color, height: '100%', borderRadius: 99 }} />
@@ -277,7 +326,7 @@ export function FilaDato({ etiqueta, valor, fuerte, color }: { etiqueta: string;
 export function Aviso({ tipo, titulo, detalle }: { tipo: 'peligro' | 'alerta' | 'info'; titulo: string; detalle?: string }) {
   const c = useColores();
   const fondo = { peligro: c.peligro, alerta: c.peligroSuave, info: c.primarioSuave }[tipo];
-  const texto = { peligro: '#FFFFFF', alerta: c.peligro, info: c.primario }[tipo];
+  const texto = { peligro: c.sobrePrimario, alerta: c.peligro, info: c.primario }[tipo];
   const icono: IoniconsIconName = tipo === 'info' ? 'information-circle' : tipo === 'peligro' ? 'alert-circle' : 'warning';
   return (
     <View style={[styles.aviso, { backgroundColor: fondo }]}>
@@ -315,6 +364,8 @@ export const styles = StyleSheet.create({
     paddingHorizontal: espacio.md,
     height: 48,
   },
+  etiquetaLinea: { fontSize: 13, fontWeight: '500' },
+  campoLinea: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1.5, height: 48 },
   prefijo: { fontSize: 16, marginRight: espacio.xs },
   entrada: { flex: 1, fontSize: 16, height: '100%' },
   opcion: {

@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// RNF06: cada usuario solo puede leer y escribir sus propios datos.
+// Estructura: usuarios/{uid} (perfil financiero) y sus subcolecciones
+// (gastos, ingresos, presupuestos, ahorro, reportes, ...).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /usuarios/{uid}/{documento=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Todo lo demás queda bloqueado
+    match /{ruta=**} {
+      allow read, write: if false;
+    }
+  }
+}

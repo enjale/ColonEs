@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Aviso, FilaMovimiento, Separador, Tarjeta, TituloSeccion } from '@/components/ui';
 import { categorias, gastos, ingresosExtra, periodo, resumen } from '@/data/maqueta';
 import { useSesion } from '@/context/sesion';
-import { degradado, espacio, radio, useColores } from '@/theme/colores';
+import { degradado, espacio, radio, sobreDegradado, useColores } from '@/theme/colores';
 import { formatoMonto, saludoSegunHora } from '@/utils/formato';
 
 const indicadores: { etiqueta: string; valor: number; icono: IoniconsIconName; ruta: Href }[] = [
@@ -47,8 +47,8 @@ export default function Inicio() {
             accessibilityLabel="2 alertas de presupuesto"
             style={styles.campana}
           >
-            <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
-            <View style={styles.contador}>
+            <Ionicons name="notifications-outline" size={22} color={sobreDegradado.texto} />
+            <View style={[styles.contador, { backgroundColor: c.peligro }]}>
               <Text style={styles.contadorTexto}>2</Text>
             </View>
           </Pressable>
@@ -163,35 +163,34 @@ const styles = StyleSheet.create({
     gap: espacio.sm,
   },
   filaEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  marca: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  marca: { color: sobreDegradado.texto, fontSize: 18, fontWeight: '800' },
   campana: { padding: espacio.xs },
   contador: {
     position: 'absolute',
     top: 0,
     right: 0,
-    backgroundColor: '#DC2626',
     borderRadius: 8,
     minWidth: 16,
     height: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  contadorTexto: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
-  saludo: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', marginTop: espacio.sm },
-  periodo: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-  pastilla: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2 },
-  pastillaTexto: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
-  textoClaro: { color: 'rgba(255,255,255,0.85)', fontSize: 12 },
-  avance: { height: 6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  avanceRelleno: { height: '100%', backgroundColor: '#FFFFFF', borderRadius: 99 },
+  contadorTexto: { color: sobreDegradado.texto, fontSize: 10, fontWeight: '700' },
+  saludo: { color: sobreDegradado.texto, fontSize: 24, fontWeight: '800', marginTop: espacio.sm },
+  periodo: { color: sobreDegradado.texto, fontSize: 16, fontWeight: '600' },
+  pastilla: { backgroundColor: sobreDegradado.velo, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2 },
+  pastillaTexto: { color: sobreDegradado.texto, fontSize: 12, fontWeight: '600' },
+  textoClaro: { color: sobreDegradado.textoSuave, fontSize: 12 },
+  avance: { height: 6, borderRadius: 99, backgroundColor: sobreDegradado.veloFuerte, overflow: 'hidden' },
+  avanceRelleno: { height: '100%', backgroundColor: sobreDegradado.texto, borderRadius: 99 },
   saldo: {
     marginTop: espacio.md,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: sobreDegradado.veloSuave,
     borderRadius: radio.lg,
     padding: espacio.lg,
     gap: 2,
   },
-  saldoMonto: { color: '#FFFFFF', fontSize: 36, fontWeight: '800' },
+  saldoMonto: { color: sobreDegradado.texto, fontSize: 36, fontWeight: '800' },
   cuerpo: { padding: espacio.lg, gap: espacio.lg },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md },
   indicador: {

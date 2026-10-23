@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, Tabs } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import { degradado, useColores } from '@/theme/colores';
+import { degradado, sobreDegradado, sombraBotonMas, useColores } from '@/theme/colores';
 
 export default function TabsLayout() {
   const c = useColores();
@@ -44,7 +44,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Registrar gasto',
           tabBarIcon: () => (
             <LinearGradient colors={degradado} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.botonMas}>
-              <Ionicons name="add" size={30} color="#FFFFFF" />
+              <Ionicons name="add" size={30} color={sobreDegradado.texto} />
             </LinearGradient>
           ),
         }}
@@ -83,6 +83,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -24,
-    boxShadow: '0 4px 10px rgba(51, 104, 160, 0.35)',
+    boxShadow: sombraBotonMas,
   },
 });

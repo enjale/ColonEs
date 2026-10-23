@@ -23,7 +23,7 @@ export default function Reporte() {
             <Text style={{ color: c.texto, fontSize: 20, fontWeight: '800' }}>Octubre 2026</Text>
           </View>
           <View style={[ui.avatar, { backgroundColor: c.primario }]}>
-            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18 }}>₡</Text>
+            <Text style={{ color: c.sobrePrimario, fontWeight: '800', fontSize: 18 }}>₡</Text>
           </View>
         </View>
         <Separador />

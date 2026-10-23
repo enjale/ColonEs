@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { Pantalla } from '@/components/Pantalla';
 import { Avatar, FilaDato, Opciones, Separador, Tarjeta, TituloSeccion, styles as ui } from '@/components/ui';
 import { categorias, historial } from '@/data/maqueta';
-import { espacio, useColores } from '@/theme/colores';
+import { espacio, sobreDegradado, useColores } from '@/theme/colores';
 import { formatoMonto } from '@/utils/formato';
 
 export default function Historial() {
@@ -23,8 +23,8 @@ export default function Historial() {
       <Opciones columnas seleccionada={0} opciones={historial.meses.map((m) => ({ titulo: m }))} />
 
       <Tarjeta estilo={{ backgroundColor: c.primario, borderColor: c.primario }}>
-        <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>Saldo final · {mes.mes.toLowerCase()}</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '800' }}>{formatoMonto(mes.saldo)}</Text>
+        <Text style={{ color: sobreDegradado.textoSuave, fontSize: 12 }}>Saldo final · {mes.mes.toLowerCase()}</Text>
+        <Text style={{ color: sobreDegradado.texto, fontSize: 32, fontWeight: '800' }}>{formatoMonto(mes.saldo)}</Text>
       </Tarjeta>
 
       <Tarjeta>

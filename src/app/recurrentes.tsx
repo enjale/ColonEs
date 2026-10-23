@@ -30,7 +30,7 @@ export default function Recurrentes() {
               </View>
               <View style={{ alignItems: 'flex-end', gap: espacio.xs }}>
                 <Text style={{ color: c.texto, fontWeight: '700' }}>{formatoMonto(r.monto)}</Text>
-                <Switch value={r.activo} trackColor={{ true: c.exito, false: c.borde }} thumbColor="#FFFFFF" />
+                <Switch value={r.activo} trackColor={{ true: c.exito, false: c.borde }} thumbColor={c.sobrePrimario} />
               </View>
             </View>
           </View>

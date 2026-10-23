@@ -1,5 +1,6 @@
 // Datos de ejemplo de la maqueta (perfil quincenal · Quincena 1 de octubre 2026).
 // Valores fijos copiados del prototipo; aún no hay cálculos ni base de datos.
+import { coloresCategoria } from '@/theme/colores';
 
 export type Categoria =
   | 'alimentacion'
@@ -12,14 +13,15 @@ export type Categoria =
 
 export type EstadoGasto = 'pagado' | 'pendiente';
 
+// Los colores de cada categoría están en src/theme/colores.ts
 export const categorias: Record<Categoria, { nombre: string; fondo: string; texto: string }> = {
-  alimentacion: { nombre: 'Alimentación', fondo: '#FFEDD5', texto: '#C2410C' },
-  transporte: { nombre: 'Transporte', fondo: '#E0F2FE', texto: '#0369A1' },
-  servicios: { nombre: 'Servicios', fondo: '#EDE9FE', texto: '#6D28D9' },
-  salud: { nombre: 'Salud', fondo: '#CCFBF1', texto: '#0F766E' },
-  entretenimiento: { nombre: 'Entretenimiento', fondo: '#FCE7F3', texto: '#BE185D' },
-  educacion: { nombre: 'Educación', fondo: '#E0E7FF', texto: '#4338CA' },
-  otros: { nombre: 'Otros', fondo: '#F1F5F9', texto: '#475569' },
+  alimentacion: { nombre: 'Alimentación', ...coloresCategoria.alimentacion },
+  transporte: { nombre: 'Transporte', ...coloresCategoria.transporte },
+  servicios: { nombre: 'Servicios', ...coloresCategoria.servicios },
+  salud: { nombre: 'Salud', ...coloresCategoria.salud },
+  entretenimiento: { nombre: 'Entretenimiento', ...coloresCategoria.entretenimiento },
+  educacion: { nombre: 'Educación', ...coloresCategoria.educacion },
+  otros: { nombre: 'Otros', ...coloresCategoria.otros },
 };
 
 export const periodo = {
