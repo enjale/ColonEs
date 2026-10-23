@@ -22,6 +22,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="registro" options={{ title: 'Crear cuenta' }} />
+        <Stack.Screen name="recuperar" options={{ title: 'Recuperar contraseña' }} />
         <Stack.Screen name="bienvenida/salario" options={{ title: 'Paso 1 de 2' }} />
         <Stack.Screen name="bienvenida/descuentos" options={{ title: 'Paso 2 de 2' }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

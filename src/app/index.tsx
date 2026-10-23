@@ -91,6 +91,11 @@ export default function IniciarSesion() {
               setError(null);
             }}
           />
+          <View style={{ alignItems: 'flex-end', marginTop: -espacio.md }}>
+            <Link href={'/recuperar' as any} style={{ color: c.primario, fontSize: 14, fontWeight: '600' }}>
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </View>
         </View>
 
         <View style={{ gap: espacio.md }}>

@@ -3,6 +3,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   updateProfile,
   User,
 } from 'firebase/auth';
@@ -17,6 +18,7 @@ export const traducirErrorAuth = (errorCode: string): string => {
     case 'auth/weak-password':
       return 'La contraseña debe tener al menos 6 caracteres.';
     case 'auth/user-not-found':
+      return 'No existe ninguna cuenta registrada con este correo.';
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return 'Correo o contraseña incorrectos.';
@@ -63,6 +65,15 @@ export const cerrarSesion = async () => {
     return { exito: true, error: null };
   } catch (error: any) {
     return { exito: false, error: error?.message || 'Error al cerrar sesión' };
+  }
+};
+
+export const recuperarContrasena = async (correo: string) => {
+  try {
+    await sendPasswordResetEmail(auth, correo.trim());
+    return { exito: true, error: null };
+  } catch (error: any) {
+    return { exito: false, error: traducirErrorAuth(error?.code || '') };
   }
 };
 
