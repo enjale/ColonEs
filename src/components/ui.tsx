@@ -1,7 +1,7 @@
 // Piezas básicas de la interfaz. Solo presentación: sin validaciones.
 import { Ionicons, IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { ReactNode, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
 
 import { Categoria, categorias, EstadoGasto } from '@/data/maqueta';
 import { espacio, radio, useColores } from '@/theme/colores';
@@ -354,6 +354,68 @@ export function Aviso({
   );
 }
 
+export function ModalConfirmacion({
+  visible,
+  titulo,
+  mensaje,
+  textoConfirmar = 'Eliminar',
+  textoCancelar = 'Cancelar',
+  variante = 'peligro',
+  icono = 'trash-outline',
+  cargando = false,
+  alConfirmar,
+  alCancelar,
+}: {
+  visible: boolean;
+  titulo: string;
+  mensaje: string;
+  textoConfirmar?: string;
+  textoCancelar?: string;
+  variante?: VarianteBoton;
+  icono?: IoniconsIconName;
+  cargando?: boolean;
+  alConfirmar: () => void;
+  alCancelar: () => void;
+}) {
+  const c = useColores();
+
+  return (
+    <Modal
+      transparent
+      visible={visible}
+      animationType="fade"
+      onRequestClose={alCancelar}
+    >
+      <View style={styles.modalFondo}>
+        <View style={[styles.modalTarjeta, { backgroundColor: c.superficie, borderColor: c.borde }]}>
+          <View style={[styles.modalIcono, { backgroundColor: c.peligroSuave }]}>
+            <Ionicons name={icono} size={28} color={c.peligro} />
+          </View>
+          <Text style={[styles.modalTitulo, { color: c.texto }]}>{titulo}</Text>
+          <Text style={[styles.modalMensaje, { color: c.textoSuave }]}>{mensaje}</Text>
+          <View style={styles.modalAcciones}>
+            <View style={{ flex: 1 }}>
+              <Boton
+                titulo={textoCancelar}
+                variante="secundario"
+                onPress={alCancelar}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Boton
+                titulo={textoConfirmar}
+                variante={variante}
+                onPress={alConfirmar}
+                cargando={cargando}
+              />
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export const styles = StyleSheet.create({
   tarjeta: { borderRadius: radio.lg, borderWidth: StyleSheet.hairlineWidth, padding: espacio.lg },
   tituloSeccion: { fontSize: 16, fontWeight: '700' },
@@ -396,4 +458,44 @@ export const styles = StyleSheet.create({
   insignia: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
   barra: { height: 8, borderRadius: 99, overflow: 'hidden' },
   aviso: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, borderRadius: radio.md, padding: espacio.md },
+  modalFondo: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: espacio.lg,
+  },
+  modalTarjeta: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: radio.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: espacio.xl,
+    alignItems: 'center',
+    gap: espacio.xs,
+  },
+  modalIcono: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: espacio.xs,
+  },
+  modalTitulo: {
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  modalMensaje: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: espacio.sm,
+  },
+  modalAcciones: {
+    flexDirection: 'row',
+    gap: espacio.md,
+    width: '100%',
+  },
 });

@@ -11,3 +11,14 @@ export function formatoMonto(monto: number): string {
   const conMiles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${monto < 0 ? '−' : ''}$${conMiles}.${decimales}`;
 }
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+// Fecha actual en formato corto: "23 oct 2026"
+export function formatearFechaHoy(): string {
+  const hoy = new Date();
+  const dia = hoy.getDate();
+  const mes = MESES[hoy.getMonth()];
+  const anio = hoy.getFullYear();
+  return `${dia} ${mes} ${anio}`;
+}
