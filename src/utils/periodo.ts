@@ -45,3 +45,39 @@ export function obtenerPeriodoActual(modalidad: Modalidad = 'quincenal', fechaAc
   };
 }
 
+export function calcularProximoAporte(frecuencia: Modalidad = 'quincenal', fechaBase: Date = new Date()): string {
+  const anio = fechaBase.getFullYear();
+  const mes = fechaBase.getMonth();
+  const dia = fechaBase.getDate();
+  const ultimoDia = new Date(anio, mes + 1, 0).getDate();
+
+  if (frecuencia === 'quincenal') {
+    if (dia < 15) {
+      return `15 ${MESES[mes]} ${anio}`;
+    } else if (dia < ultimoDia) {
+      return `${ultimoDia} ${MESES[mes]} ${anio}`;
+    } else {
+      const sigMes = mes === 11 ? 0 : mes + 1;
+      const sigAnio = mes === 11 ? anio + 1 : anio;
+      return `15 ${MESES[sigMes]} ${sigAnio}`;
+    }
+  }
+
+  if (frecuencia === 'mensual') {
+    if (dia < ultimoDia) {
+      return `${ultimoDia} ${MESES[mes]} ${anio}`;
+    } else {
+      const sigMes = mes === 11 ? 0 : mes + 1;
+      const sigAnio = mes === 11 ? anio + 1 : anio;
+      const ultimoDiaSig = new Date(sigAnio, sigMes + 1, 0).getDate();
+      return `${ultimoDiaSig} ${MESES[sigMes]} ${sigAnio}`;
+    }
+  }
+
+  // Semanal: próximo viernes o 7 días
+  const diasHastaViernes = (5 - fechaBase.getDay() + 7) % 7 || 7;
+  const fViernes = new Date(anio, mes, dia + diasHastaViernes);
+  return `${fViernes.getDate()} ${MESES[fViernes.getMonth()]} ${fViernes.getFullYear()}`;
+}
+
+
