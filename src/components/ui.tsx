@@ -230,7 +230,17 @@ export function Casilla({
   );
 }
 
-export function Interruptor({ titulo, detalle, activo }: { titulo: string; detalle?: string; activo: boolean }) {
+export function Interruptor({
+  titulo,
+  detalle,
+  activo,
+  alCambiar,
+}: {
+  titulo: string;
+  detalle?: string;
+  activo: boolean;
+  alCambiar?: (activo: boolean) => void;
+}) {
   const c = useColores();
   return (
     <View style={styles.filaEntre}>
@@ -238,7 +248,12 @@ export function Interruptor({ titulo, detalle, activo }: { titulo: string; detal
         <Text style={{ color: c.texto, fontWeight: '600' }}>{titulo}</Text>
         {detalle && <Text style={{ color: c.textoSuave, fontSize: 12 }}>{detalle}</Text>}
       </View>
-      <Switch value={activo} trackColor={{ true: c.exito, false: c.borde }} thumbColor={c.sobrePrimario} />
+      <Switch
+        value={activo}
+        onValueChange={alCambiar}
+        trackColor={{ true: c.exito, false: c.borde }}
+        thumbColor={c.sobrePrimario}
+      />
     </View>
   );
 }

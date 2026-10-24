@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -7,7 +7,9 @@ import { Aviso, Boton, Campo, Interruptor, Opciones, Tarjeta } from '@/component
 import { useSesion } from '@/context/sesion';
 import { Categoria, categorias } from '@/data/maqueta';
 import { agregarGasto, EstadoGasto } from '@/services/gastoService';
+import { agregarRecurrente } from '@/services/recurrenteService';
 import { espacio, useColores } from '@/theme/colores';
+import { desglosarFecha } from '@/utils/fechas';
 import { formatearFechaHoy } from '@/utils/formato';
 import { parsearMonto } from '@/utils/validacion';
 
@@ -23,13 +25,14 @@ const VALORES_RECURRENTES = ['Semanal', 'Quincenal', 'Mensual'];
 export default function NuevoGasto() {
   const c = useColores();
   const { usuario } = useSesion();
+  const params = useLocalSearchParams<{ recurrente?: string }>();
 
   const [monto, setMonto] = useState('');
   const [nombre, setNombre] = useState('');
   const [categoriaIdx, setCategoriaIdx] = useState(0);
   const [fecha, setFecha] = useState(formatearFechaHoy());
   const [estadoIdx, setEstadoIdx] = useState(0);
-  const [esRecurrente, setEsRecurrente] = useState(false);
+  const [esRecurrente, setEsRecurrente] = useState(params.recurrente === '1');
   const [recurrenteIdx, setRecurrenteIdx] = useState(2);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export default function NuevoGasto() {
     const categoria = CLAVES_CATEGORIAS[categoriaIdx];
     const recurrente = esRecurrente ? VALORES_RECURRENTES[recurrenteIdx] : undefined;
 
-    const { error: fallo } = await agregarGasto(usuario.uid, {
+    const { error: falloGasto } = await agregarGasto(usuario.uid, {
       nombre: nombre.trim(),
       monto: montoNum,
       categoria,
@@ -80,13 +83,35 @@ export default function NuevoGasto() {
       estado,
       recurrente,
     });
-    setGuardando(false);
 
-    if (fallo) {
-      setError(fallo);
-    } else {
-      router.back();
+    if (falloGasto) {
+      setGuardando(false);
+      setError(falloGasto);
+      return;
     }
+
+    // Si se marcó como recurrente, guardarlo en la colección de recurrentes
+    if (esRecurrente) {
+      const des = desglosarFecha(fecha);
+      const dia = des ? des.dia : new Date().getDate();
+      const detalle =
+        recurrente === 'Semanal'
+          ? 'Semanal'
+          : `${recurrente} · día ${dia}`;
+
+      await agregarRecurrente(usuario.uid, {
+        nombre: nombre.trim(),
+        monto: montoNum,
+        categoria,
+        detalle,
+        activo: true,
+        frecuencia: recurrente,
+        dia,
+      });
+    }
+
+    setGuardando(false);
+    router.back();
   };
 
   return (
@@ -151,6 +176,7 @@ export default function NuevoGasto() {
           titulo="Gasto recurrente"
           detalle="Ej. recibo de luz, internet, cuota mensual"
           activo={esRecurrente}
+          alCambiar={(v) => setEsRecurrente(v)}
         />
         <View style={{ gap: espacio.xs }}>
           <Boton
