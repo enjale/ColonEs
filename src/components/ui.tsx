@@ -98,6 +98,21 @@ export function Campo({
   // En contraseñas, el ojo alterna entre ocultar y mostrar lo escrito
   const [claveVisible, setClaveVisible] = useState(false);
   const [enfocado, setEnfocado] = useState(false);
+
+  const manejarCambioTexto = (textoNuevo: string) => {
+    if (!alCambiar) return;
+    if (tipo === 'numero') {
+      // Permitir solo números y como máximo un punto decimal con hasta 2 decimales
+      const limpio = textoNuevo.replace(/,/g, '.').replace(/[^\d.]/g, '');
+      const partes = limpio.split('.');
+      if (partes.length > 2) return;
+      if (partes[1] && partes[1].length > 2) return;
+      alCambiar(limpio);
+      return;
+    }
+    alCambiar(textoNuevo);
+  };
+
   return (
     <View style={{ gap: linea ? 2 : espacio.xs }}>
       <Text style={linea ? [styles.etiquetaLinea, { color: c.textoSuave }] : [styles.etiqueta, { color: c.texto }]}>
@@ -114,13 +129,14 @@ export function Campo({
         <TextInput
           defaultValue={valor}
           value={texto}
-          onChangeText={alCambiar}
+          onChangeText={manejarCambioTexto}
           onFocus={() => setEnfocado(true)}
           onBlur={() => setEnfocado(false)}
           placeholder={placeholder}
           placeholderTextColor={c.textoSuave}
           secureTextEntry={tipo === 'clave' && !claveVisible}
           keyboardType={tipo === 'numero' ? 'decimal-pad' : tipo === 'correo' ? 'email-address' : 'default'}
+          inputMode={tipo === 'numero' ? 'decimal' : tipo === 'correo' ? 'email' : 'text'}
           autoCapitalize={tipo === 'texto' ? 'sentences' : 'none'}
           autoCorrect={tipo === 'texto'}
           style={[styles.entrada, { color: c.texto }, linea && { outlineWidth: 0 }]}

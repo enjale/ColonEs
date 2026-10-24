@@ -20,6 +20,15 @@ export default function NuevoIngreso() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const manejarCambioMonto = (textoNuevo: string) => {
+    const limpio = textoNuevo.replace(/,/g, '.').replace(/[^\d.]/g, '');
+    const partes = limpio.split('.');
+    if (partes.length > 2) return;
+    if (partes[1] && partes[1].length > 2) return;
+    setMonto(limpio);
+    setError(null);
+  };
+
   const guardar = async () => {
     setError(null);
 
@@ -76,10 +85,7 @@ export default function NuevoIngreso() {
         placeholder="0.00"
         tipo="numero"
         texto={monto}
-        alCambiar={(t) => {
-          setMonto(t);
-          setError(null);
-        }}
+        alCambiar={manejarCambioMonto}
       />
       <Campo
         etiqueta="Nombre"
