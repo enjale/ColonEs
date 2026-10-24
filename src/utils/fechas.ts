@@ -72,3 +72,30 @@ export function desglosarFecha(fechaStr: string): { dia: number; mes: number; an
   return null;
 }
 
+export function extraerMesYAnio(
+  fechaStr?: string,
+  creadoTimestamp?: any,
+): { mes: number; anio: number } | null {
+  if (fechaStr) {
+    const desglose = desglosarFecha(fechaStr);
+    if (desglose) {
+      return { mes: desglose.mes, anio: desglose.anio };
+    }
+    const limpio = fechaStr.trim().toLowerCase();
+    for (const [clave, num] of Object.entries(MESES_MAP)) {
+      if (limpio.includes(clave)) {
+        const matchAnio = limpio.match(/\b(20\d\d)\b/);
+        const anio = matchAnio ? parseInt(matchAnio[1], 10) : new Date().getFullYear();
+        return { mes: num, anio };
+      }
+    }
+  }
+
+  if (creadoTimestamp?.toDate) {
+    const d = creadoTimestamp.toDate();
+    return { mes: d.getMonth(), anio: d.getFullYear() };
+  }
+
+  return null;
+}
+
