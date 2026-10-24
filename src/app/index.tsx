@@ -1,5 +1,5 @@
 import { Link, router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
@@ -10,20 +10,11 @@ import { validarInicioSesion } from '@/utils/validacion';
 
 export default function IniciarSesion() {
   const c = useColores();
-  const { usuario, perfil, cargando, iniciarSesion } = useSesion();
+  const { cargando, iniciarSesion } = useSesion();
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const sesionRevisada = useRef(false);
-
-  // Solo al abrir la app: si quedó una sesión guardada, entrar directo
-  // (a configurar el salario si el perfil financiero aún no está listo)
-  useEffect(() => {
-    if (cargando || sesionRevisada.current) return;
-    sesionRevisada.current = true;
-    if (usuario) router.replace(perfil ? '/inicio' : '/bienvenida/salario');
-  }, [cargando, usuario, perfil]);
 
   const entrar = async () => {
     const invalido = validarInicioSesion(correo, clave);

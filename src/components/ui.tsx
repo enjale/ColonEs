@@ -323,11 +323,26 @@ export function FilaDato({ etiqueta, valor, fuerte, color }: { etiqueta: string;
   );
 }
 
-export function Aviso({ tipo, titulo, detalle }: { tipo: 'peligro' | 'alerta' | 'info'; titulo: string; detalle?: string }) {
+export function Aviso({
+  tipo,
+  titulo,
+  detalle,
+}: {
+  tipo: 'peligro' | 'alerta' | 'info' | 'exito';
+  titulo: string;
+  detalle?: string;
+}) {
   const c = useColores();
-  const fondo = { peligro: c.peligro, alerta: c.peligroSuave, info: c.primarioSuave }[tipo];
-  const texto = { peligro: c.sobrePrimario, alerta: c.peligro, info: c.primario }[tipo];
-  const icono: IoniconsIconName = tipo === 'info' ? 'information-circle' : tipo === 'peligro' ? 'alert-circle' : 'warning';
+  const fondo = { peligro: c.peligro, alerta: c.peligroSuave, info: c.primarioSuave, exito: c.exitoSuave }[tipo];
+  const texto = { peligro: c.sobrePrimario, alerta: c.peligro, info: c.primario, exito: c.exito }[tipo];
+  const icono: IoniconsIconName =
+    tipo === 'info'
+      ? 'information-circle'
+      : tipo === 'peligro'
+      ? 'alert-circle'
+      : tipo === 'exito'
+      ? 'checkmark-circle'
+      : 'warning';
   return (
     <View style={[styles.aviso, { backgroundColor: fondo }]}>
       <Ionicons name={icono} size={22} color={texto} />

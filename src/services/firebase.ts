@@ -1,9 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 // @ts-ignore
-import { getAuth, initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { getAuth, initializeAuth, inMemoryPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -16,14 +14,17 @@ const firebaseConfig = {
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// getReactNativePersistence solo existe en el build nativo de Firebase; en web se usa getAuth,
-// que ya guarda la sesión en el navegador
-const auth =
-  Platform.OS === 'web'
-    ? getAuth(app)
-    : initializeAuth(app, {
-        persistence: getReactNativePersistence(AsyncStorage),
-      });
+// La sesión se mantiene solo en memoria mientras la app está abierta.
+// Al cerrarse o reiniciarse la app, se solicitará credenciales nuevamente.
+const auth = (() => {
+  try {
+    return initializeAuth(app, {
+      persistence: inMemoryPersistence,
+    });
+  } catch {
+    return getAuth(app);
+  }
+})();
 
 const db = getFirestore(app);
 
