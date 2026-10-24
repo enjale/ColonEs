@@ -1,7 +1,7 @@
 // Piezas básicas de la interfaz. Solo presentación: sin validaciones.
 import { Ionicons, IoniconsIconName } from '@react-native-vector-icons/ionicons';
-import { ReactNode, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
 
 import { Categoria, categorias, EstadoGasto } from '@/data/maqueta';
 import { espacio, radio, useColores } from '@/theme/colores';
@@ -430,6 +430,57 @@ export function ModalConfirmacion({
       </View>
     </Modal>
   );
+}
+
+// Contador numérico animado para montos de dinero (cuenta suavemente de 0 al valor)
+export function ContadorAnimado({
+  valor,
+  duracion = 850,
+  estilo,
+  formatear = formatoMonto,
+}: {
+  valor: number;
+  duracion?: number;
+  estilo?: StyleProp<TextStyle>;
+  formatear?: (monto: number) => string;
+}) {
+  const [actual, setActual] = useState(0);
+  const anteriorRef = useRef(0);
+
+  useEffect(() => {
+    let frameId: number;
+    const inicio = Date.now();
+    const valorInicio = anteriorRef.current;
+    const dif = valor - valorInicio;
+
+    if (dif === 0) {
+      setActual(valor);
+      return;
+    }
+
+    const tick = () => {
+      const transcurrido = Date.now() - inicio;
+      const progreso = Math.min(transcurrido / duracion, 1);
+      // Easing cúbico hacia afuera: inicio rápido y desaceleración suave
+      const ease = 1 - Math.pow(1 - progreso, 3);
+      const nuevo = valorInicio + dif * ease;
+      setActual(nuevo);
+
+      if (progreso < 1) {
+        frameId = requestAnimationFrame(tick);
+      } else {
+        anteriorRef.current = valor;
+      }
+    };
+
+    frameId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
+  }, [valor, duracion]);
+
+  return <Text style={estilo}>{formatear(actual)}</Text>;
 }
 
 export const styles = StyleSheet.create({

@@ -7,6 +7,7 @@ import { Pantalla } from '@/components/Pantalla';
 import {
   Aviso,
   Boton,
+  ContadorAnimado,
   FilaMovimiento,
   ModalConfirmacion,
   Separador,
@@ -75,9 +76,10 @@ export default function Ingresos() {
 
       <Tarjeta estilo={{ backgroundColor: c.primario, borderColor: c.primario }}>
         <Text style={{ color: sobreDegradado.textoSuave, fontSize: 12 }}>{infoPeriodo.textoIngresos}</Text>
-        <Text style={{ color: sobreDegradado.texto, fontSize: 32, fontWeight: '800' }}>
-          {formatoMonto(totalPeriodo)}
-        </Text>
+        <ContadorAnimado
+          valor={totalPeriodo}
+          estilo={{ color: sobreDegradado.texto, fontSize: 32, fontWeight: '800' }}
+        />
         <Text style={{ color: sobreDegradado.textoSuave, fontSize: 12 }}>Salario neto + ingresos extra</Text>
       </Tarjeta>
 
