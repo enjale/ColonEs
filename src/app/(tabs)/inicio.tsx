@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Aviso, FilaMovimiento, Separador, Tarjeta, TituloSeccion } from '@/components/ui';
+import { Aviso, ContadorAnimado, FilaMovimiento, Separador, Tarjeta, TituloSeccion } from '@/components/ui';
 import { categorias } from '@/data/maqueta';
 import { useSesion } from '@/context/sesion';
 import { MovimientoAhorro, suscribirseAMovimientosAhorro } from '@/services/ahorroService';
@@ -199,7 +199,7 @@ export default function Inicio() {
           {cargando ? (
             <ActivityIndicator color={sobreDegradado.texto} style={styles.saldoCargando} />
           ) : (
-            <Text style={styles.saldoMonto}>{formatoMonto(resumen.saldo)}</Text>
+            <ContadorAnimado valor={resumen.saldo} estilo={styles.saldoMonto} />
           )}
           <Text style={styles.textoClaro}>
             {sinSaldo

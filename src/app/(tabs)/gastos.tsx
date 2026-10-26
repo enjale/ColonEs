@@ -4,7 +4,17 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
-import { Aviso, Boton, Campo, FilaMovimiento, Opciones, Separador, Tarjeta, styles as ui } from '@/components/ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  ContadorAnimado,
+  FilaMovimiento,
+  Opciones,
+  Separador,
+  Tarjeta,
+  styles as ui,
+} from '@/components/ui';
 import { useSesion } from '@/context/sesion';
 import { categorias } from '@/data/maqueta';
 import { Gasto, pagarGasto, suscribirseAGastos } from '@/services/gastoService';
@@ -136,12 +146,26 @@ export default function Gastos() {
       <View style={[ui.fila, { alignItems: 'stretch' }]}>
         <Tarjeta estilo={{ flex: 1, backgroundColor: c.exitoSuave }}>
           <Text style={{ color: c.exito, fontSize: 12, fontWeight: '600' }}>Pagado</Text>
-          <Text style={{ color: c.texto, fontSize: 20, fontWeight: '800' }}>{formatoMonto(suma(pagados))}</Text>
+          {cargando ? (
+            <Text style={{ color: c.texto, fontSize: 20, fontWeight: '800' }}>—</Text>
+          ) : (
+            <ContadorAnimado
+              valor={suma(pagados)}
+              estilo={{ color: c.texto, fontSize: 20, fontWeight: '800' }}
+            />
+          )}
           <Text style={{ color: c.textoSuave, fontSize: 12 }}>{cantidad(pagados.length)}</Text>
         </Tarjeta>
         <Tarjeta estilo={{ flex: 1, backgroundColor: c.pendienteSuave }}>
           <Text style={{ color: c.pendiente, fontSize: 12, fontWeight: '600' }}>Pendiente</Text>
-          <Text style={{ color: c.texto, fontSize: 20, fontWeight: '800' }}>{formatoMonto(suma(pendientes))}</Text>
+          {cargando ? (
+            <Text style={{ color: c.texto, fontSize: 20, fontWeight: '800' }}>—</Text>
+          ) : (
+            <ContadorAnimado
+              valor={suma(pendientes)}
+              estilo={{ color: c.texto, fontSize: 20, fontWeight: '800' }}
+            />
+          )}
           <Text style={{ color: c.textoSuave, fontSize: 12 }}>{cantidad(pendientes.length)} · no restan del saldo</Text>
         </Tarjeta>
       </View>
