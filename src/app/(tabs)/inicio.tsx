@@ -1,21 +1,25 @@
 import { Ionicons, IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, Link, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Aviso, FilaMovimiento, Separador, Tarjeta, TituloSeccion } from '@/components/ui';
-import { categorias, gastos, ingresosExtra, periodo, resumen } from '@/data/maqueta';
+import { categorias } from '@/data/maqueta';
 import { useSesion } from '@/context/sesion';
+import { MovimientoAhorro, suscribirseAMovimientosAhorro } from '@/services/ahorroService';
+import { Gasto, suscribirseAGastos } from '@/services/gastoService';
+import { IngresoExtra, suscribirseAIngresos } from '@/services/ingresoService';
+import { LimitesPresupuesto, suscribirseAPresupuestos } from '@/services/presupuestoService';
+import { existeReporte, guardarReporte } from '@/services/reporteService';
 import { degradado, espacio, radio, sobreDegradado, useColores } from '@/theme/colores';
-import { formatoMonto, saludoSegunHora } from '@/utils/formato';
-
-const indicadores: { etiqueta: string; valor: number; icono: IoniconsIconName; ruta: Href }[] = [
-  { etiqueta: 'Ingresos', valor: resumen.ingresos, icono: 'arrow-down-circle-outline', ruta: '/ingresos' },
-  { etiqueta: 'Gastado', valor: resumen.gastado, icono: 'arrow-up-circle-outline', ruta: '/gastos' },
-  { etiqueta: 'Pendientes', valor: resumen.pendientes, icono: 'time-outline', ruta: '/gastos' },
-  { etiqueta: 'Ahorro', valor: resumen.ahorro, icono: 'wallet-outline', ruta: '/ahorro' },
-];
+import { calcularDesglose } from '@/utils/descuentos';
+import { textoAFecha } from '@/utils/fechas';
+import { formatearFechaCorta, formatoMonto, saludoSegunHora } from '@/utils/formato';
+import { calcularPeriodoEnCurso } from '@/utils/periodo';
+import { calcularReporteMensual, claveReporte, tieneMovimientos } from '@/utils/reporte';
+import { calcularAlertas, calcularResumen, ultimosMovimientos } from '@/utils/resumen';
 
 const accesos: { etiqueta: string; icono: IoniconsIconName; ruta: Href }[] = [
   { etiqueta: 'Gasto', icono: 'remove-circle-outline', ruta: '/nuevo-gasto' },
@@ -24,13 +28,127 @@ const accesos: { etiqueta: string; icono: IoniconsIconName; ruta: Href }[] = [
   { etiqueta: 'Calendario', icono: 'calendar-outline', ruta: '/calendario' },
 ];
 
+// Colecciones que el panel espera antes de dejar de mostrar "cargando"
+const FUENTES = 4;
+
+const fechaCorta = (fecha: string) => {
+  const d = textoAFecha(fecha);
+  return d ? formatearFechaCorta(d) : fecha;
+};
+
 export default function Inicio() {
   const c = useColores();
   const insets = useSafeAreaInsets();
-  const { usuario } = useSesion();
+  const { usuario, perfil } = useSesion();
   const saludo = saludoSegunHora(new Date().getHours());
-  const [internet, gasolina, cine] = gastos;
-  const comision = ingresosExtra[0];
+
+  const [gastos, setGastos] = useState<Gasto[]>([]);
+  const [ingresos, setIngresos] = useState<IngresoExtra[]>([]);
+  const [ahorros, setAhorros] = useState<MovimientoAhorro[]>([]);
+  const [limites, setLimites] = useState<LimitesPresupuesto>({});
+  const [cargadas, setCargadas] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!usuario) return;
+
+    // Cada colección cuenta como cargada en su primer aviso (con datos o con error)
+    const listos = new Set<string>();
+    const marcar = (fuente: string, conExito = true) => {
+      if (conExito) setError(null);
+      if (listos.has(fuente)) return;
+      listos.add(fuente);
+      setCargadas(listos.size);
+    };
+    // Firestore conserva los últimos datos sincronizados si se pierde la conexión (RNF05)
+    const fallo = (fuente: string) => () => {
+      marcar(fuente, false);
+      setError('No se pudieron actualizar tus datos. Revisa tu conexión a internet.');
+    };
+
+    const desuscribir = [
+      suscribirseAGastos(
+        usuario.uid,
+        (lista) => {
+          setGastos(lista);
+          marcar('gastos');
+        },
+        fallo('gastos'),
+      ),
+      suscribirseAIngresos(
+        usuario.uid,
+        (lista) => {
+          setIngresos(lista);
+          marcar('ingresos');
+        },
+        fallo('ingresos'),
+      ),
+      suscribirseAMovimientosAhorro(
+        usuario.uid,
+        (lista) => {
+          setAhorros(lista);
+          marcar('ahorros');
+        },
+        fallo('ahorros'),
+      ),
+      suscribirseAPresupuestos(
+        usuario.uid,
+        (lista) => {
+          setLimites(lista);
+          marcar('presupuestos');
+        },
+        fallo('presupuestos'),
+      ),
+    ];
+    return () => desuscribir.forEach((d) => d());
+  }, [usuario]);
+
+  const cargando = !!usuario && cargadas < FUENTES;
+
+  // Cierre automático (HU10): al abrir la app, si el mes anterior tuvo movimientos y
+  // no tiene reporte, se genera con los datos de ese mes. Sin tareas en segundo plano.
+  const cierreRevisado = useRef(false);
+  useEffect(() => {
+    if (!usuario || !perfil || cargando || error || cierreRevisado.current) return;
+    cierreRevisado.current = true;
+
+    const anterior = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+    const reporte = calcularReporteMensual({
+      salarioNetoMensual: calcularDesglose(perfil.salarioBruto, 'mensual', perfil.descuentos).neto,
+      ingresosExtra: ingresos,
+      gastos,
+      ahorros,
+      mes: anterior.getMonth(),
+      anio: anterior.getFullYear(),
+    });
+    if (!tieneMovimientos(reporte)) return;
+
+    existeReporte(usuario.uid, claveReporte(reporte.mes, reporte.anio)).then(({ existe, error: fallo }) => {
+      if (!existe && !fallo) guardarReporte(usuario.uid, reporte, true);
+    });
+  }, [usuario, perfil, cargando, error, gastos, ingresos, ahorros]);
+
+  const hoy = new Date();
+  const periodo = calcularPeriodoEnCurso(perfil?.modalidad, hoy);
+  const salarioNeto = perfil ? calcularDesglose(perfil.salarioBruto, perfil.modalidad, perfil.descuentos).neto : 0;
+  const resumen = calcularResumen({
+    salarioNeto,
+    ingresosExtra: ingresos,
+    gastos,
+    ahorros,
+    inicio: periodo.inicio,
+    fin: periodo.fin,
+  });
+  const alertas = calcularAlertas(gastos, limites, hoy.getMonth(), hoy.getFullYear());
+  const movimientos = ultimosMovimientos(gastos, ingresos, 4);
+  const sinSaldo = !cargando && resumen.saldo <= 0;
+
+  const indicadores: { etiqueta: string; valor: number; icono: IoniconsIconName; ruta: Href }[] = [
+    { etiqueta: 'Ingresos', valor: resumen.ingresos, icono: 'arrow-down-circle-outline', ruta: '/ingresos' },
+    { etiqueta: 'Gastado', valor: resumen.gastado, icono: 'arrow-up-circle-outline', ruta: '/gastos' },
+    { etiqueta: 'Pendientes', valor: resumen.pendientes, icono: 'time-outline', ruta: '/gastos' },
+    { etiqueta: 'Ahorro', valor: resumen.ahorro, icono: 'wallet-outline', ruta: '/ahorro' },
+  ];
 
   return (
     <ScrollView style={{ backgroundColor: c.fondo }} contentContainerStyle={{ paddingBottom: espacio.xl }}>
@@ -44,13 +162,17 @@ export default function Inicio() {
           <Text style={styles.marca}>₡ Colón-ES</Text>
           <Pressable
             onPress={() => router.push('/presupuestos')}
-            accessibilityLabel="2 alertas de presupuesto"
+            accessibilityLabel={
+              alertas.length === 1 ? '1 alerta de presupuesto' : `${alertas.length} alertas de presupuesto`
+            }
             style={styles.campana}
           >
             <Ionicons name="notifications-outline" size={22} color={sobreDegradado.texto} />
-            <View style={[styles.contador, { backgroundColor: c.peligro }]}>
-              <Text style={styles.contadorTexto}>2</Text>
-            </View>
+            {alertas.length > 0 && (
+              <View style={[styles.contador, { backgroundColor: c.peligro }]}>
+                <Text style={styles.contadorTexto}>{alertas.length}</Text>
+              </View>
+            )}
           </Pressable>
         </View>
 
@@ -72,14 +194,24 @@ export default function Inicio() {
         </View>
         <Text style={styles.textoClaro}>{periodo.proximoPago}</Text>
 
-        <View style={styles.saldo}>
+        <View style={[styles.saldo, sinSaldo && { backgroundColor: c.peligro }]}>
           <Text style={styles.textoClaro}>Saldo disponible</Text>
-          <Text style={styles.saldoMonto}>{formatoMonto(resumen.saldo)}</Text>
-          <Text style={styles.textoClaro}>Ingresos − gastos pagados − ahorro de la quincena</Text>
+          {cargando ? (
+            <ActivityIndicator color={sobreDegradado.texto} style={styles.saldoCargando} />
+          ) : (
+            <Text style={styles.saldoMonto}>{formatoMonto(resumen.saldo)}</Text>
+          )}
+          <Text style={styles.textoClaro}>
+            {sinSaldo
+              ? 'Sin saldo disponible en este período'
+              : `Ingresos − gastos pagados − ahorro ${periodo.sufijo}`}
+          </Text>
         </View>
       </LinearGradient>
 
       <View style={styles.cuerpo}>
+        {error && <Aviso tipo="peligro" titulo={error} detalle="Se muestran los últimos datos sincronizados." />}
+
         <View style={styles.rejilla}>
           {indicadores.map((i) => (
             <Pressable
@@ -89,18 +221,36 @@ export default function Inicio() {
             >
               <Ionicons name={i.icono} size={20} color={c.primario} />
               <Text style={{ color: c.textoSuave, fontSize: 12 }}>{i.etiqueta}</Text>
-              <Text style={{ color: c.texto, fontSize: 18, fontWeight: '800' }}>{formatoMonto(i.valor)}</Text>
+              <Text style={{ color: c.texto, fontSize: 18, fontWeight: '800' }}>
+                {cargando ? '—' : formatoMonto(i.valor)}
+              </Text>
             </Pressable>
           ))}
         </View>
 
-        <TituloSeccion>Alertas</TituloSeccion>
-        <Aviso
-          tipo="peligro"
-          titulo="Entretenimiento superó su límite"
-          detalle="Gastaste 120% del presupuesto · $2.00 por encima"
-        />
-        <Aviso tipo="alerta" titulo="Alimentación al 80%" detalle="Te quedan $45.50 de $230.00" />
+        {alertas.length > 0 && (
+          <>
+            <TituloSeccion>Alertas</TituloSeccion>
+            {alertas.map((a) => {
+              const nombre = categorias[a.categoria].nombre;
+              return a.superado ? (
+                <Aviso
+                  key={a.categoria}
+                  tipo="peligro"
+                  titulo={`${nombre} superó su límite`}
+                  detalle={`Gastaste ${a.porcentaje}% del presupuesto · ${formatoMonto(a.gastado - a.limite)} por encima`}
+                />
+              ) : (
+                <Aviso
+                  key={a.categoria}
+                  tipo="alerta"
+                  titulo={`${nombre} al ${a.porcentaje}%`}
+                  detalle={`Te quedan ${formatoMonto(a.limite - a.gastado)} de ${formatoMonto(a.limite)}`}
+                />
+              );
+            })}
+          </>
+        )}
 
         <View style={styles.accesos}>
           {accesos.map((a) => (
@@ -123,31 +273,35 @@ export default function Inicio() {
           Últimos movimientos
         </TituloSeccion>
         <Tarjeta>
-          <FilaMovimiento
-            categoria={internet.categoria}
-            nombre={internet.nombre}
-            detalle={`${categorias[internet.categoria].nombre} · 11 oct`}
-            monto={internet.monto}
-            estado={internet.estado}
-          />
-          <Separador />
-          <FilaMovimiento nombre={comision.nombre} detalle="Ingreso extra · 10 oct" monto={comision.monto} esIngreso />
-          <Separador />
-          <FilaMovimiento
-            categoria={gasolina.categoria}
-            nombre={gasolina.nombre}
-            detalle={`${categorias[gasolina.categoria].nombre} · 10 oct`}
-            monto={gasolina.monto}
-            estado={gasolina.estado}
-          />
-          <Separador />
-          <FilaMovimiento
-            categoria={cine.categoria}
-            nombre={cine.nombre}
-            detalle={`${categorias[cine.categoria].nombre} · 9 oct`}
-            monto={cine.monto}
-            estado={cine.estado}
-          />
+          {cargando ? (
+            <ActivityIndicator color={c.primario} style={{ paddingVertical: espacio.md }} />
+          ) : movimientos.length === 0 ? (
+            <Text style={{ color: c.textoSuave, textAlign: 'center', paddingVertical: espacio.md }}>
+              Aún no tienes movimientos registrados.
+            </Text>
+          ) : (
+            movimientos.map((m, index) => (
+              <View key={`${m.tipo}-${m.dato.id}`}>
+                {index > 0 && <Separador />}
+                {m.tipo === 'gasto' ? (
+                  <FilaMovimiento
+                    categoria={m.dato.categoria}
+                    nombre={m.dato.nombre}
+                    detalle={`${categorias[m.dato.categoria]?.nombre ?? 'Otros'} · ${fechaCorta(m.dato.fecha)}`}
+                    monto={m.dato.monto}
+                    estado={m.dato.estado}
+                  />
+                ) : (
+                  <FilaMovimiento
+                    nombre={m.dato.nombre}
+                    detalle={`Ingreso extra · ${fechaCorta(m.dato.fecha)}`}
+                    monto={m.dato.monto}
+                    esIngreso
+                  />
+                )}
+              </View>
+            ))
+          )}
         </Tarjeta>
       </View>
     </ScrollView>
@@ -191,6 +345,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   saldoMonto: { color: sobreDegradado.texto, fontSize: 36, fontWeight: '800' },
+  saldoCargando: { height: 44, alignSelf: 'flex-start' },
   cuerpo: { padding: espacio.lg, gap: espacio.lg },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md },
   indicador: {

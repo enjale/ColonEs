@@ -70,8 +70,11 @@ export const agregarGasto = async (
 ) => {
   try {
     const ref = collection(db, 'usuarios', uid, 'gastos');
+    // Firestore rechaza campos undefined: un gasto no recurrente se guarda sin `recurrente`
+    const { recurrente, ...resto } = datos;
     const docRef = await addDoc(ref, {
-      ...datos,
+      ...resto,
+      ...(recurrente ? { recurrente } : {}),
       creado: serverTimestamp(),
     });
     return { id: docRef.id, error: null };
@@ -88,6 +91,20 @@ export const eliminarGasto = async (uid: string, gastoId: string) => {
   } catch (error: any) {
     console.warn('eliminarGasto:', error);
     return { exito: false, error: 'No se pudo eliminar el gasto.' };
+  }
+};
+
+// Marca un pendiente como pagado con el monto real del pago (ej. recibo de luz) (HU04 CA04)
+export const pagarGasto = async (uid: string, gastoId: string, monto: number) => {
+  try {
+    await updateDoc(doc(db, 'usuarios', uid, 'gastos', gastoId), {
+      estado: 'pagado',
+      monto,
+    });
+    return { exito: true, error: null };
+  } catch (error: any) {
+    console.warn('pagarGasto:', error);
+    return { exito: false, error: 'No se pudo marcar el gasto como pagado. Revisa tu conexión.' };
   }
 };
 

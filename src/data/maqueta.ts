@@ -1,5 +1,7 @@
 // Datos de ejemplo de la maqueta (perfil quincenal · Quincena 1 de octubre 2026).
 // Valores fijos copiados del prototipo; aún no hay cálculos ni base de datos.
+import { IoniconsIconName } from '@react-native-vector-icons/ionicons';
+
 import { coloresCategoria } from '@/theme/colores';
 
 export type Categoria =
@@ -14,14 +16,14 @@ export type Categoria =
 export type EstadoGasto = 'pagado' | 'pendiente';
 
 // Los colores de cada categoría están en src/theme/colores.ts
-export const categorias: Record<Categoria, { nombre: string; fondo: string; texto: string }> = {
-  alimentacion: { nombre: 'Alimentación', ...coloresCategoria.alimentacion },
-  transporte: { nombre: 'Transporte', ...coloresCategoria.transporte },
-  servicios: { nombre: 'Servicios', ...coloresCategoria.servicios },
-  salud: { nombre: 'Salud', ...coloresCategoria.salud },
-  entretenimiento: { nombre: 'Entretenimiento', ...coloresCategoria.entretenimiento },
-  educacion: { nombre: 'Educación', ...coloresCategoria.educacion },
-  otros: { nombre: 'Otros', ...coloresCategoria.otros },
+export const categorias: Record<Categoria, { nombre: string; icono: IoniconsIconName; fondo: string; texto: string }> = {
+  alimentacion: { nombre: 'Alimentación', icono: 'restaurant-outline', ...coloresCategoria.alimentacion },
+  transporte: { nombre: 'Transporte', icono: 'car-outline', ...coloresCategoria.transporte },
+  servicios: { nombre: 'Servicios', icono: 'flash-outline', ...coloresCategoria.servicios },
+  salud: { nombre: 'Salud', icono: 'medkit-outline', ...coloresCategoria.salud },
+  entretenimiento: { nombre: 'Entretenimiento', icono: 'film-outline', ...coloresCategoria.entretenimiento },
+  educacion: { nombre: 'Educación', icono: 'school-outline', ...coloresCategoria.educacion },
+  otros: { nombre: 'Otros', icono: 'pricetag-outline', ...coloresCategoria.otros },
 };
 
 export const periodo = {

@@ -5,6 +5,7 @@ import { ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, Switch, Tex
 
 import { Categoria, categorias, EstadoGasto } from '@/data/maqueta';
 import { espacio, radio, useColores } from '@/theme/colores';
+import { NOMBRES_DIAS, NOMBRES_MESES } from '@/utils/fechas';
 import { formatoMonto } from '@/utils/formato';
 
 export function Tarjeta({ children, estilo }: { children: ReactNode; estilo?: StyleProp<ViewStyle> }) {
@@ -157,6 +158,129 @@ export function Campo({
   );
 }
 
+const DIAS_SEMANA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+
+// Campo de fecha: al tocarlo abre un calendario mensual para elegir el día
+export function CampoFecha({
+  etiqueta,
+  fecha,
+  alCambiar,
+}: {
+  etiqueta: string;
+  fecha: Date;
+  alCambiar: (fecha: Date) => void;
+}) {
+  const c = useColores();
+  const [abierto, setAbierto] = useState(false);
+  const [visible, setVisible] = useState({ mes: fecha.getMonth(), anio: fecha.getFullYear() });
+
+  const abrir = () => {
+    setVisible({ mes: fecha.getMonth(), anio: fecha.getFullYear() });
+    setAbierto(true);
+  };
+  const moverMes = (cambio: number) =>
+    setVisible((v) => {
+      const d = new Date(v.anio, v.mes + cambio, 1);
+      return { mes: d.getMonth(), anio: d.getFullYear() };
+    });
+  const elegir = (nueva: Date) => {
+    alCambiar(nueva);
+    setAbierto(false);
+  };
+
+  // Huecos antes del día 1 para que caiga en su día de la semana (semana D–S)
+  const huecos = new Date(visible.anio, visible.mes, 1).getDay();
+  const diasDelMes = new Date(visible.anio, visible.mes + 1, 0).getDate();
+  const celdas = [...Array<null>(huecos).fill(null), ...Array.from({ length: diasDelMes }, (_, i) => i + 1)];
+  const hoy = new Date();
+  const diaSemana = NOMBRES_DIAS[fecha.getDay()];
+  const esDia = (d: Date, dia: number) =>
+    d.getFullYear() === visible.anio && d.getMonth() === visible.mes && d.getDate() === dia;
+
+  return (
+    <View style={{ gap: espacio.xs }}>
+      <Text style={[styles.etiqueta, { color: c.texto }]}>{etiqueta}</Text>
+      <Pressable
+        onPress={abrir}
+        accessibilityRole="button"
+        accessibilityLabel={`${etiqueta}: ${fecha.getDate()} de ${NOMBRES_MESES[fecha.getMonth()]} de ${fecha.getFullYear()}`}
+        style={[styles.campo, { backgroundColor: c.superficie, borderColor: c.borde, gap: espacio.sm }]}
+      >
+        <Ionicons name="calendar-outline" size={20} color={c.primario} />
+        <Text style={{ flex: 1, color: c.texto, fontSize: 16 }}>
+          {`${diaSemana[0].toUpperCase()}${diaSemana.slice(1)}, ${fecha.getDate()} de ${NOMBRES_MESES[fecha.getMonth()].toLowerCase()} de ${fecha.getFullYear()}`}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={c.textoSuave} />
+      </Pressable>
+
+      <Modal transparent visible={abierto} animationType="fade" onRequestClose={() => setAbierto(false)}>
+        <Pressable style={styles.modalFondo} onPress={() => setAbierto(false)}>
+          {/* Pressable interno para que tocar el calendario no lo cierre */}
+          <Pressable style={[styles.modalTarjeta, { backgroundColor: c.superficie, borderColor: c.borde }]}>
+            <View style={[styles.filaEntre, { width: '100%' }]}>
+              <Pressable onPress={() => moverMes(-1)} hitSlop={8} accessibilityLabel="Mes anterior">
+                <Ionicons name="chevron-back" size={22} color={c.primario} />
+              </Pressable>
+              <Text style={[styles.modalTitulo, { color: c.texto }]}>
+                {NOMBRES_MESES[visible.mes]} {visible.anio}
+              </Text>
+              <Pressable onPress={() => moverMes(1)} hitSlop={8} accessibilityLabel="Mes siguiente">
+                <Ionicons name="chevron-forward" size={22} color={c.primario} />
+              </Pressable>
+            </View>
+
+            <View style={styles.calendarioRejilla}>
+              {DIAS_SEMANA.map((d, i) => (
+                <View key={`encabezado-${i}`} style={styles.calendarioCelda}>
+                  <Text style={{ color: c.textoSuave, fontSize: 12, fontWeight: '600' }}>{d}</Text>
+                </View>
+              ))}
+              {celdas.map((dia, i) => {
+                if (dia === null) return <View key={`hueco-${i}`} style={styles.calendarioCelda} />;
+                const elegido = esDia(fecha, dia);
+                const esHoy = esDia(hoy, dia);
+                return (
+                  <Pressable
+                    key={dia}
+                    onPress={() => elegir(new Date(visible.anio, visible.mes, dia))}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: elegido }}
+                    accessibilityLabel={`${dia} de ${NOMBRES_MESES[visible.mes]}`}
+                    style={styles.calendarioCelda}
+                  >
+                    <View
+                      style={[
+                        styles.calendarioDia,
+                        elegido && { backgroundColor: c.primario },
+                        esHoy && !elegido && { borderWidth: 1, borderColor: c.primario },
+                      ]}
+                    >
+                      <Text
+                        style={{ color: elegido ? c.sobrePrimario : c.texto, fontWeight: elegido || esHoy ? '700' : '400' }}
+                      >
+                        {dia}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.modalAcciones}>
+              <View style={{ flex: 1 }}>
+                <Boton titulo="Cancelar" variante="secundario" onPress={() => setAbierto(false)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Boton titulo="Hoy" onPress={() => elegir(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()))} />
+              </View>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
 // Grupo de opciones tipo radio; sin alElegir la opción marcada es fija (maqueta). -1 = ninguna
 export function Opciones({
   opciones,
@@ -259,10 +383,15 @@ export function Interruptor({
 }
 
 export function Avatar({ categoria }: { categoria: Categoria }) {
-  const cat = categorias[categoria];
+  // Una categoría desconocida (dato viejo o mal escrito) se muestra como "Otros"
+  const cat = categorias[categoria] ?? categorias.otros;
   return (
-    <View style={[styles.avatar, { backgroundColor: cat.fondo }]}>
-      <Text style={{ color: cat.texto, fontWeight: '700' }}>{cat.nombre[0]}</Text>
+    <View
+      style={[styles.avatar, { backgroundColor: cat.fondo }]}
+      accessible
+      accessibilityLabel={cat.nombre}
+    >
+      <Ionicons name={cat.icono} size={20} color={cat.texto} />
     </View>
   );
 }
@@ -580,4 +709,7 @@ export const styles = StyleSheet.create({
     gap: espacio.md,
     width: '100%',
   },
+  calendarioRejilla: { flexDirection: 'row', flexWrap: 'wrap', width: '100%', marginVertical: espacio.sm },
+  calendarioCelda: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
+  calendarioDia: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

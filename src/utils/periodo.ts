@@ -81,3 +81,91 @@ export function calcularProximoAporte(frecuencia: Modalidad = 'quincenal', fecha
 }
 
 
+
+// Período en curso según la modalidad de pago (HU13). Quincenal: 1–15 y 16–fin de mes;
+// semanal: lunes a domingo; mensual: mes calendario. El pago cae el último día del período.
+export type PeriodoEnCurso = {
+  inicio: Date;
+  fin: Date;
+  nombre: string;
+  modalidad: string;
+  rango: string;
+  dia: number;
+  diasTotales: number;
+  proximoPago: string;
+  // "de la quincena", "de la semana", "del mes"
+  sufijo: string;
+};
+
+const MESES_LARGOS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+const UN_DIA = 24 * 60 * 60 * 1000;
+
+export function calcularPeriodoEnCurso(
+  modalidad: Modalidad = 'quincenal',
+  fechaActual: Date = new Date(),
+): PeriodoEnCurso {
+  const anio = fechaActual.getFullYear();
+  const mes = fechaActual.getMonth();
+  const dia = fechaActual.getDate();
+  const ultimoDia = new Date(anio, mes + 1, 0).getDate();
+  const mesLargo = MESES_LARGOS[mes];
+
+  let inicio: Date;
+  let fin: Date;
+  let nombre: string;
+  if (modalidad === 'quincenal') {
+    const esQ1 = dia <= 15;
+    inicio = new Date(anio, mes, esQ1 ? 1 : 16);
+    fin = new Date(anio, mes, esQ1 ? 15 : ultimoDia);
+    nombre = `Quincena ${esQ1 ? 1 : 2} · ${mesLargo} ${anio}`;
+  } else if (modalidad === 'semanal') {
+    const desdeLunes = (fechaActual.getDay() + 6) % 7;
+    inicio = new Date(anio, mes, dia - desdeLunes);
+    fin = new Date(anio, mes, dia - desdeLunes + 6);
+    nombre = `Semana · ${MESES_LARGOS[inicio.getMonth()]} ${inicio.getFullYear()}`;
+  } else {
+    inicio = new Date(anio, mes, 1);
+    fin = new Date(anio, mes, ultimoDia);
+    nombre = `Mes · ${mesLargo} ${anio}`;
+  }
+
+  const hoy = new Date(anio, mes, dia);
+  const diasTotales = Math.round((fin.getTime() - inicio.getTime()) / UN_DIA) + 1;
+  const diaActual = Math.round((hoy.getTime() - inicio.getTime()) / UN_DIA) + 1;
+  const faltan = diasTotales - diaActual;
+
+  const rango =
+    inicio.getMonth() === fin.getMonth()
+      ? `Del ${inicio.getDate()} al ${fin.getDate()} de ${MESES_LARGOS[fin.getMonth()]}`
+      : `Del ${inicio.getDate()} de ${MESES_LARGOS[inicio.getMonth()]} al ${fin.getDate()} de ${MESES_LARGOS[fin.getMonth()]}`;
+  const diaPago = `${fin.getDate()} ${MESES[fin.getMonth()]}`;
+  const proximoPago =
+    faltan === 0
+      ? `Hoy es día de pago · ${diaPago}`
+      : `Próximo pago: ${diaPago} · ${faltan === 1 ? 'falta 1 día' : `faltan ${faltan} días`}`;
+
+  return {
+    inicio,
+    fin,
+    nombre,
+    modalidad: { semanal: 'Semanal', quincenal: 'Quincenal', mensual: 'Mensual' }[modalidad],
+    rango,
+    dia: diaActual,
+    diasTotales,
+    proximoPago,
+    sufijo: { semanal: 'de la semana', quincenal: 'de la quincena', mensual: 'del mes' }[modalidad],
+  };
+}

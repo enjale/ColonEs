@@ -99,3 +99,9 @@ export function extraerMesYAnio(
   return null;
 }
 
+
+// "10 oct 2026" → Date a medianoche; null si el texto no es una fecha reconocible
+export function textoAFecha(fechaStr: string): Date | null {
+  const d = desglosarFecha(fechaStr);
+  return d ? new Date(d.anio, d.mes, d.dia) : null;
+}

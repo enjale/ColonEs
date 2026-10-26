@@ -18,10 +18,12 @@ import { Categoria, categorias } from '@/data/maqueta';
 import { MovimientoAhorro, suscribirseAMovimientosAhorro } from '@/services/ahorroService';
 import { Gasto, suscribirseAGastos } from '@/services/gastoService';
 import { IngresoExtra, suscribirseAIngresos } from '@/services/ingresoService';
+import { ReporteGuardado, suscribirseAReportes } from '@/services/reporteService';
 import { espacio, sobreDegradado, useColores } from '@/theme/colores';
 import { calcularDesglose } from '@/utils/descuentos';
 import { extraerMesYAnio, NOMBRES_MESES } from '@/utils/fechas';
-import { formatoMonto } from '@/utils/formato';
+import { formatearFecha, formatoMonto } from '@/utils/formato';
+import { claveReporte } from '@/utils/reporte';
 
 export default function Historial() {
   const c = useColores();
@@ -30,6 +32,7 @@ export default function Historial() {
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [ingresos, setIngresos] = useState<IngresoExtra[]>([]);
   const [ahorros, setAhorros] = useState<MovimientoAhorro[]>([]);
+  const [reportes, setReportes] = useState<Record<string, ReporteGuardado>>({});
   const [cargando, setCargando] = useState(usuario ? true : false);
   const [mesSeleccionado, setMesSeleccionado] = useState(0);
 
@@ -59,10 +62,13 @@ export default function Historial() {
       verificarCarga();
     });
 
+    const desReportes = suscribirseAReportes(usuario.uid, setReportes);
+
     return () => {
       desGastos();
       desIngresos();
       desAhorros();
+      desReportes();
     };
   }, [usuario]);
 
@@ -172,6 +178,8 @@ export default function Historial() {
   const hoy = new Date();
   const esMesEnCurso =
     mesActual && hoy.getFullYear() === mesActual.anio && hoy.getMonth() === mesActual.mes;
+  const reporteMes = mesActual ? reportes[claveReporte(mesActual.mes, mesActual.anio)] : undefined;
+  const generadoEl: Date | undefined = reporteMes?.generado?.toDate?.();
 
   return (
     <Pantalla>
@@ -264,18 +272,24 @@ export default function Historial() {
           {/* Estado del reporte */}
           <Tarjeta estilo={[ui.fila, { gap: espacio.md }]}>
             <Ionicons
-              name={esMesEnCurso ? 'flash-outline' : 'document-text-outline'}
+              name={reporteMes ? 'document-text-outline' : esMesEnCurso ? 'flash-outline' : 'time-outline'}
               size={22}
               color={c.primario}
             />
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.texto, fontWeight: '600' }}>
-                {esMesEnCurso ? 'Período en curso' : 'Reporte de cierre guardado'}
+                {reporteMes
+                  ? 'Reporte de cierre guardado'
+                  : esMesEnCurso
+                  ? 'Período en curso'
+                  : 'Sin reporte de cierre'}
               </Text>
               <Text style={{ color: c.textoSuave, fontSize: 12 }}>
-                {esMesEnCurso
+                {reporteMes
+                  ? `${reporteMes.automatico ? 'Generado al cerrar el mes' : 'Generado manualmente'}${generadoEl ? ` el ${formatearFecha(generadoEl)}` : ''} · saldo final ${formatoMonto(reporteMes.saldoFinal)}`
+                  : esMesEnCurso
                   ? 'Los totales se actualizan en tiempo real con cada movimiento.'
-                  : `Resumen consolidado de ${mesActual.titulo.toLowerCase()}`}
+                  : 'Este mes no tiene un reporte de cierre generado.'}
               </Text>
             </View>
           </Tarjeta>

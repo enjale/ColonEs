@@ -79,6 +79,7 @@ export const guardarConfiguracionAhorro = async (
 export const suscribirseAMovimientosAhorro = (
   uid: string,
   alCambiar: (movimientos: MovimientoAhorro[]) => void,
+  alError?: (error: Error) => void,
 ) => {
   const ref = collection(db, 'usuarios', uid, 'ahorros');
   return onSnapshot(ref, (snap) => {
@@ -101,6 +102,9 @@ export const suscribirseAMovimientosAhorro = (
     });
 
     alCambiar(lista);
+  }, (err) => {
+    console.warn('suscribirseAMovimientosAhorro:', err);
+    alError?.(err);
   });
 };
 

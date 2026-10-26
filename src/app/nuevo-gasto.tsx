@@ -3,14 +3,13 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
-import { Aviso, Boton, Campo, Interruptor, Opciones, Tarjeta } from '@/components/ui';
+import { Aviso, Boton, Campo, CampoFecha, Interruptor, Opciones, Tarjeta } from '@/components/ui';
 import { useSesion } from '@/context/sesion';
 import { Categoria, categorias } from '@/data/maqueta';
 import { agregarGasto, EstadoGasto } from '@/services/gastoService';
 import { agregarRecurrente } from '@/services/recurrenteService';
 import { espacio, useColores } from '@/theme/colores';
-import { desglosarFecha } from '@/utils/fechas';
-import { formatearFechaHoy } from '@/utils/formato';
+import { formatearFecha } from '@/utils/formato';
 import { parsearMonto } from '@/utils/validacion';
 
 const CLAVES_CATEGORIAS = Object.keys(categorias) as Categoria[];
@@ -30,7 +29,7 @@ export default function NuevoGasto() {
   const [monto, setMonto] = useState('');
   const [nombre, setNombre] = useState('');
   const [categoriaIdx, setCategoriaIdx] = useState(0);
-  const [fecha, setFecha] = useState(formatearFechaHoy());
+  const [fecha, setFecha] = useState(() => new Date());
   const [estadoIdx, setEstadoIdx] = useState(0);
   const [esRecurrente, setEsRecurrente] = useState(params.recurrente === '1');
   const [recurrenteIdx, setRecurrenteIdx] = useState(2);
@@ -60,11 +59,6 @@ export default function NuevoGasto() {
       return;
     }
 
-    if (!fecha.trim()) {
-      setError('Ingresa la fecha del gasto.');
-      return;
-    }
-
     if (!usuario) {
       setError('Tu sesión expiró. Vuelve a iniciar sesión.');
       return;
@@ -79,7 +73,7 @@ export default function NuevoGasto() {
       nombre: nombre.trim(),
       monto: montoNum,
       categoria,
-      fecha: fecha.trim(),
+      fecha: formatearFecha(fecha),
       estado,
       recurrente,
     });
@@ -92,8 +86,7 @@ export default function NuevoGasto() {
 
     // Si se marcó como recurrente, guardarlo en la colección de recurrentes
     if (esRecurrente) {
-      const des = desglosarFecha(fecha);
-      const dia = des ? des.dia : new Date().getDate();
+      const dia = fecha.getDate();
       const detalle =
         recurrente === 'Semanal'
           ? 'Semanal'
@@ -153,11 +146,11 @@ export default function NuevoGasto() {
         />
       </View>
 
-      <Campo
+      <CampoFecha
         etiqueta="Fecha"
-        texto={fecha}
-        alCambiar={(t) => {
-          setFecha(t);
+        fecha={fecha}
+        alCambiar={(f) => {
+          setFecha(f);
           setError(null);
         }}
       />

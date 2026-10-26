@@ -14,11 +14,17 @@ export function formatoMonto(monto: number): string {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+// Fecha en el formato con que se guarda: "23 oct 2026"
+export function formatearFecha(fecha: Date): string {
+  return `${fecha.getDate()} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}`;
+}
+
 // Fecha actual en formato corto: "23 oct 2026"
 export function formatearFechaHoy(): string {
-  const hoy = new Date();
-  const dia = hoy.getDate();
-  const mes = MESES[hoy.getMonth()];
-  const anio = hoy.getFullYear();
-  return `${dia} ${mes} ${anio}`;
+  return formatearFecha(new Date());
+}
+
+// Día y mes corto: "11 oct"
+export function formatearFechaCorta(fecha: Date): string {
+  return `${fecha.getDate()} ${MESES[fecha.getMonth()]}`;
 }

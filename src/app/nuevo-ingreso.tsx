@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
-import { Aviso, Boton, Campo } from '@/components/ui';
+import { Aviso, Boton, Campo, CampoFecha } from '@/components/ui';
 import { useSesion } from '@/context/sesion';
 import { agregarIngreso } from '@/services/ingresoService';
 import { useColores } from '@/theme/colores';
-import { formatearFechaHoy } from '@/utils/formato';
+import { formatearFecha } from '@/utils/formato';
 import { parsearMonto } from '@/utils/validacion';
 
 export default function NuevoIngreso() {
@@ -16,7 +16,7 @@ export default function NuevoIngreso() {
 
   const [monto, setMonto] = useState('');
   const [nombre, setNombre] = useState('');
-  const [fecha, setFecha] = useState(formatearFechaHoy());
+  const [fecha, setFecha] = useState(() => new Date());
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,11 +43,6 @@ export default function NuevoIngreso() {
       return;
     }
 
-    if (!fecha.trim()) {
-      setError('Ingresa una fecha para el ingreso.');
-      return;
-    }
-
     if (!usuario) {
       setError('Tu sesión expiró. Vuelve a iniciar sesión.');
       return;
@@ -57,7 +52,7 @@ export default function NuevoIngreso() {
     const { error: fallo } = await agregarIngreso(usuario.uid, {
       nombre: nombre.trim(),
       monto: montoNum,
-      fecha: fecha.trim(),
+      fecha: formatearFecha(fecha),
     });
     setGuardando(false);
 
@@ -96,11 +91,11 @@ export default function NuevoIngreso() {
           setError(null);
         }}
       />
-      <Campo
+      <CampoFecha
         etiqueta="Fecha"
-        texto={fecha}
-        alCambiar={(t) => {
-          setFecha(t);
+        fecha={fecha}
+        alCambiar={(f) => {
+          setFecha(f);
           setError(null);
         }}
       />
