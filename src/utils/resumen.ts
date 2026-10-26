@@ -46,6 +46,19 @@ export function calcularResumen(datos: {
   return { ingresos, gastado, pendientes, ahorro, saldo: redondear(ingresos - gastado - ahorro) };
 }
 
+// Gastos pagados del mes sumados por categoría (HU06). Los pendientes no consumen presupuesto.
+export function gastadoPorCategoria(gastos: GastoBase[], mes: number, anio: number): Partial<Record<Categoria, number>> {
+  const inicio = new Date(anio, mes, 1);
+  const fin = new Date(anio, mes + 1, 0);
+  const total: Partial<Record<Categoria, number>> = {};
+  for (const g of gastos) {
+    if (g.estado === 'pagado' && enRango(g.fecha, inicio, fin)) {
+      total[g.categoria] = redondear((total[g.categoria] ?? 0) + g.monto);
+    }
+  }
+  return total;
+}
+
 // Alertas de presupuesto del mes (HU07): ≥ 80% alerta, > 100% superado. Solo cuentan los gastos
 // pagados; una categoría sin límite no genera alerta. Primero las superadas, luego por porcentaje.
 export function calcularAlertas(
@@ -54,14 +67,12 @@ export function calcularAlertas(
   mes: number,
   anio: number,
 ): AlertaPresupuesto[] {
-  const inicio = new Date(anio, mes, 1);
-  const fin = new Date(anio, mes + 1, 0);
-  const pagadosDelMes = gastos.filter((g) => g.estado === 'pagado' && enRango(g.fecha, inicio, fin));
+  const gastadoMes = gastadoPorCategoria(gastos, mes, anio);
 
   return (Object.entries(limites) as [Categoria, number][])
     .filter(([, limite]) => limite > 0)
     .map(([categoria, limite]) => {
-      const gastado = sumar(pagadosDelMes.filter((g) => g.categoria === categoria));
+      const gastado = gastadoMes[categoria] ?? 0;
       const porcentaje = Math.round((gastado / limite) * 100);
       return { categoria, porcentaje, gastado, limite, superado: gastado > limite };
     })

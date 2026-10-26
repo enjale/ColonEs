@@ -1,4 +1,4 @@
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 
 import { Categoria } from '@/data/maqueta';
 import { db } from './firebase';
@@ -31,4 +31,26 @@ export const suscribirseAPresupuestos = (
       alError?.(err);
     },
   );
+};
+
+// Asigna o cambia el límite mensual de una categoría (HU06 CA01, CA03)
+export const guardarPresupuesto = async (uid: string, categoria: Categoria, limite: number) => {
+  try {
+    await setDoc(doc(db, 'usuarios', uid, 'presupuestos', categoria), { limite, actualizado: serverTimestamp() });
+    return { exito: true, error: null };
+  } catch (error: any) {
+    console.warn('guardarPresupuesto:', error);
+    return { exito: false, error: 'No se pudo guardar el presupuesto. Revisa tu conexión.' };
+  }
+};
+
+// Quita el límite: la categoría deja de generar alertas (HU06 CA04)
+export const eliminarPresupuesto = async (uid: string, categoria: Categoria) => {
+  try {
+    await deleteDoc(doc(db, 'usuarios', uid, 'presupuestos', categoria));
+    return { exito: true, error: null };
+  } catch (error: any) {
+    console.warn('eliminarPresupuesto:', error);
+    return { exito: false, error: 'No se pudo quitar el presupuesto. Revisa tu conexión.' };
+  }
 };

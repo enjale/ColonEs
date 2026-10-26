@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
 
+import { useApariencia } from './apariencia';
+
 // ════════════════════════════════════════════════════════════════════════
 //  PALETA DE COLÓN-ES — edita solo estos colores base.
 //  Los tonos suaves, bordes y textos secundarios se calculan solos.
@@ -69,8 +71,15 @@ const oscuro = derivar(baseOscuro);
 
 export type Colores = typeof claro;
 
+// true si se debe usar el tema oscuro: elegido en Configuración, o en Automático si el sistema lo está
+export function useEsOscuro(): boolean {
+  const sistema = useColorScheme();
+  const apariencia = useApariencia();
+  return apariencia === 'oscuro' || (apariencia === 'automatico' && sistema === 'dark');
+}
+
 export function useColores(): Colores {
-  return useColorScheme() === 'dark' ? oscuro : claro;
+  return useEsOscuro() ? oscuro : claro;
 }
 
 // Encabezado de inicio, tarjetas de saldo y botón "+"

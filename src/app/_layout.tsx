@@ -1,15 +1,23 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
 import { SesionProvider } from '@/context/sesion';
-import { useColores } from '@/theme/colores';
+import { cargarApariencia } from '@/theme/apariencia';
+import { useColores, useEsOscuro } from '@/theme/colores';
 
 export default function RootLayout() {
   const c = useColores();
+  const esOscuro = useEsOscuro();
+
+  // Aplica el tema guardado en Configuración al abrir la app
+  useEffect(() => {
+    cargarApariencia();
+  }, []);
 
   return (
     <SesionProvider>
-      <StatusBar style="auto" />
+      <StatusBar style={esOscuro ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: c.superficie },

@@ -38,6 +38,29 @@ export const obtenerPerfil = async (uid: string) => {
   }
 };
 
+// Correo para reportes (HU11). Sin el campo se usa el correo de la cuenta;
+// una cadena vacía significa que el usuario lo eliminó (CA04).
+export const obtenerCorreoReportes = async (uid: string) => {
+  try {
+    const datos = (await getDoc(doc(db, 'usuarios', uid))).data();
+    const correo: string | null = typeof datos?.correoReportes === 'string' ? datos.correoReportes : null;
+    return { correo, error: null };
+  } catch (error: any) {
+    console.warn('obtenerCorreoReportes:', error?.code, error?.message);
+    return { correo: null, error: traducirErrorFirestore(error?.code || '') };
+  }
+};
+
+export const guardarCorreoReportes = async (uid: string, correo: string) => {
+  try {
+    await setDoc(doc(db, 'usuarios', uid), { correoReportes: correo, actualizado: serverTimestamp() }, { merge: true });
+    return { exito: true, error: null };
+  } catch (error: any) {
+    console.warn('guardarCorreoReportes:', error?.code, error?.message);
+    return { exito: false, error: `No se pudo guardar el correo. ${traducirErrorFirestore(error?.code || '')}` };
+  }
+};
+
 export const guardarPerfil = async (
   uid: string,
   perfil: PerfilFinanciero,
