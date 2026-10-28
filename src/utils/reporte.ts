@@ -13,6 +13,9 @@ type AhorroBase = ConFecha & { estado?: 'aplicado' | 'programado' };
 export type ReporteMensual = {
   mes: number;
   anio: number;
+  // Reportes guardados antes de mostrar el desglose del salario no traen bruto ni descuentos
+  salarioBruto?: number;
+  descuentosLey?: number;
   salarioNeto: number;
   ingresosExtra: number;
   ingresos: number;
@@ -31,20 +34,22 @@ export function claveReporte(mes: number, anio: number): string {
   return `${anio}-${String(mes + 1).padStart(2, '0')}`;
 }
 
-// Usa el mismo cálculo que el panel de inicio para que el saldo final coincida (CA02)
+// Usa el mismo cálculo que el panel de inicio para que el saldo final coincida (CA02).
+// `salarioMensual` es el desglose mensual del perfil: los ingresos usan el neto porque los
+// descuentos de ley se retienen antes del pago; el bruto se muestra para explicar el neto.
 export function calcularReporteMensual(datos: {
-  salarioNetoMensual: number;
+  salarioMensual: { bruto: number; neto: number };
   ingresosExtra: ConFecha[];
   gastos: GastoBase[];
   ahorros: AhorroBase[];
   mes: number;
   anio: number;
 }): ReporteMensual {
-  const { mes, anio } = datos;
+  const { mes, anio, salarioMensual } = datos;
   const inicio = new Date(anio, mes, 1);
   const fin = new Date(anio, mes + 1, 0);
   const resumen = calcularResumen({
-    salarioNeto: datos.salarioNetoMensual,
+    salarioNeto: salarioMensual.neto,
     ingresosExtra: datos.ingresosExtra,
     gastos: datos.gastos,
     ahorros: datos.ahorros,
@@ -70,8 +75,10 @@ export function calcularReporteMensual(datos: {
   return {
     mes,
     anio,
-    salarioNeto: redondear(datos.salarioNetoMensual),
-    ingresosExtra: redondear(resumen.ingresos - datos.salarioNetoMensual),
+    salarioBruto: redondear(salarioMensual.bruto),
+    descuentosLey: redondear(salarioMensual.bruto - salarioMensual.neto),
+    salarioNeto: redondear(salarioMensual.neto),
+    ingresosExtra: redondear(resumen.ingresos - salarioMensual.neto),
     ingresos: resumen.ingresos,
     gastado: resumen.gastado,
     pendientes: resumen.pendientes,
@@ -114,6 +121,14 @@ export function hojaGastosDelMes(gastos: GastoBase[], mes: number, anio: number)
     .sort((a, b) => a.dia.getTime() - b.dia.getTime());
   if (delMes.length === 0) return null;
 
+  // Totales como fórmulas sobre las filas de datos (2 a ultima): si el usuario edita un monto o
+  // un estado en la hoja, se recalculan. `valor` es el resultado ya calculado por la app.
+  const ultima = delMes.length + 1;
+  const montos = `C2:C${ultima}`;
+  const estados = `E2:E${ultima}`;
+  const suma = (estado?: 'pagado' | 'pendiente') =>
+    redondear(delMes.filter((g) => !estado || g.estado === estado).reduce((total, g) => total + g.monto, 0));
+
   return {
     nombre: `Gastos ${NOMBRES_MESES[mes]} ${anio}`,
     encabezados: ['Nombre', 'Categoría', 'Monto', 'Fecha', 'Estado'],
@@ -124,6 +139,11 @@ export function hojaGastosDelMes(gastos: GastoBase[], mes: number, anio: number)
       g.dia,
       g.estado === 'pagado' ? 'Pagado' : 'Pendiente',
     ]),
+    totales: [
+      ['Total pagado', null, { formula: `SUMIF(${estados},"Pagado",${montos})`, valor: suma('pagado') }],
+      ['Total pendiente', null, { formula: `SUMIF(${estados},"Pendiente",${montos})`, valor: suma('pendiente') }],
+      ['Total del mes', null, { formula: `SUM(${montos})`, valor: suma() }],
+    ],
     anchos: [32, 18, 14, 14, 12],
   };
 }
@@ -159,7 +179,7 @@ export function reporteAHtml(r: ReporteMensual, nombre: string, generado: Date):
   table { width: 100%; border-collapse: collapse; }
   td { padding: 7px 4px; border-bottom: 1px solid #E2E8F0; }
   .monto { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .sub td:first-child { padding-left: 18px; color: #475569; }
+  .subtotal td { font-weight: 700; border-top: 1px solid #94A3B8; }
   .total td { font-weight: 800; border-bottom: none; border-top: 2px solid #0F172A; }
   .ingreso .monto { color: #059669; }
   .negativo .monto { color: #DC2626; }
@@ -177,9 +197,11 @@ export function reporteAHtml(r: ReporteMensual, nombre: string, generado: Date):
 
   <h2>Resumen</h2>
   <table>
-    ${fila('Ingresos totales', formatoMonto(r.ingresos), 'ingreso')}
-    ${fila('Salario neto', formatoMonto(r.salarioNeto), 'sub')}
-    ${fila('Ingresos extra', formatoMonto(r.ingresosExtra), 'sub')}
+    ${fila('Salario bruto', formatoMonto(r.salarioBruto ?? 0))}
+    ${fila('Descuentos de ley', formatoMonto(-(r.descuentosLey ?? 0)))}
+    ${fila('Salario neto', formatoMonto(r.salarioNeto))}
+    ${fila('Ingresos extra', formatoMonto(r.ingresosExtra))}
+    ${fila('Ingresos totales', formatoMonto(r.ingresos), 'subtotal ingreso')}
     ${fila('Gastos pagados', formatoMonto(-r.gastado))}
     ${fila('Ahorro del mes', formatoMonto(-r.ahorro))}
     ${fila('Saldo final', formatoMonto(r.saldoFinal), r.saldoFinal <= 0 ? 'total negativo' : 'total')}

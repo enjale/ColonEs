@@ -7,6 +7,10 @@ export const ISSS = { porcentaje: 0.03, topeSalarioMensual: 1000 };
 // AFP: 7.25% del salario (aporte del trabajador)
 export const AFP = { porcentaje: 0.0725 };
 
+// Renta por servicios profesionales o trabajo sin relación laboral: retención fija del 10% sobre el
+// monto bruto, sin tabla ni deducción de ISSS y AFP (Ley de Impuesto sobre la Renta, Art. 156)
+export const RENTA_SERVICIOS = { porcentaje: 0.1 };
+
 // Renta: tabla de retención mensual (Ministerio de Hacienda, Decreto Ejecutivo No. 10, vigente desde mayo 2025).
 // Se aplica sobre el salario menos ISSS y AFP. impuesto = cuotaFija + (base − sobreExceso) × porcentaje
 export const TABLA_RENTA_MENSUAL = [

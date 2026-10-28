@@ -16,8 +16,13 @@ import { Celda } from '@/utils/xlsx';
 const FILAS_VISTA_PREVIA = 4;
 
 // Cómo se ve cada celda del Excel en la vista previa
-const textoCelda = (valor: Celda) =>
-  valor instanceof Date ? formatearFechaCorta(valor) : typeof valor === 'number' ? formatoMonto(valor) : valor;
+function textoCelda(valor: Celda): string {
+  if (valor === null) return '';
+  if (valor instanceof Date) return formatearFechaCorta(valor);
+  if (typeof valor === 'number') return formatoMonto(valor);
+  if (typeof valor === 'object') return formatoMonto(valor.valor);
+  return valor;
+}
 
 // Meses con al menos un gasto, del más reciente al más antiguo (HU12)
 function mesesConGastos(gastos: Gasto[]): { mes: number; anio: number }[] {
@@ -150,6 +155,21 @@ export default function Exportar() {
                     … {total - FILAS_VISTA_PREVIA} {total - FILAS_VISTA_PREVIA === 1 ? 'fila más' : 'filas más'}
                   </Text>
                 )}
+                {/* Totales: la etiqueta ocupa Nombre y Categoría; el monto queda bajo Monto */}
+                {hoja.totales?.map((fila, f) => (
+                  <View
+                    key={`total-${f}`}
+                    style={[styles.fila, { borderTopColor: c.borde, borderTopWidth: f === 0 ? 1 : StyleSheet.hairlineWidth }]}
+                  >
+                    <Text style={[styles.celda, { flex: 2, color: c.texto, fontWeight: '700' }]} numberOfLines={1}>
+                      {textoCelda(fila[0])}
+                    </Text>
+                    <Text style={[styles.celda, { color: c.texto, fontWeight: '700' }]} numberOfLines={1}>
+                      {textoCelda(fila[2])}
+                    </Text>
+                    <View style={{ flex: 2 }} />
+                  </View>
+                ))}
               </Tarjeta>
             </>
           )}

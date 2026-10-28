@@ -8,7 +8,7 @@ import { espacio, useColores } from '@/theme/colores';
 import { MODALIDADES } from '@/utils/descuentos';
 import { parsearMonto } from '@/utils/validacion';
 
-// HU01: salario bruto mensual + modalidad de pago. Se guarda al terminar el paso 2
+// HU01: salario bruto mensual + modalidad de pago. Se guarda al terminar el paso 2; el paso 3 es el ahorro
 export default function BienvenidaSalario() {
   const c = useColores();
   const [salario, setSalario] = useState('');

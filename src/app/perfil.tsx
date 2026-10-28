@@ -2,7 +2,17 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
-import { Aviso, Boton, Campo, Casilla, FilaDato, Opciones, Separador, Tarjeta } from '@/components/ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  Casilla,
+  FilaDato,
+  Opciones,
+  SelectorTipoRenta,
+  Separador,
+  Tarjeta,
+} from '@/components/ui';
 import { useSesion } from '@/context/sesion';
 import { PerfilFinanciero } from '@/services/perfilService';
 import { espacio, useColores } from '@/theme/colores';
@@ -12,6 +22,7 @@ import {
   MODALIDADES,
   Modalidad,
   textoPorPeriodo,
+  textoTipoRenta,
 } from '@/utils/descuentos';
 import { formatoMonto } from '@/utils/formato';
 import { parsearMonto } from '@/utils/validacion';
@@ -27,9 +38,14 @@ function FormularioPerfil({
 
   const [salario, setSalario] = useState(perfil?.salarioBruto != null ? String(perfil.salarioBruto) : '');
   const [modalidad, setModalidad] = useState<Modalidad>(perfil?.modalidad ?? 'quincenal');
-  const [marcados, setMarcados] = useState<DescuentosAplicables>(
-    perfil?.descuentos ?? { isss: true, afp: true, renta: true },
-  );
+  // tipoRenta siempre definido: Firestore no acepta campos undefined al guardar
+  const [marcados, setMarcados] = useState<DescuentosAplicables>({
+    isss: true,
+    afp: true,
+    renta: true,
+    ...perfil?.descuentos,
+    tipoRenta: perfil?.descuentos?.tipoRenta ?? 'tramos',
+  });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
@@ -126,7 +142,7 @@ function FormularioPerfil({
         />
         <Casilla
           titulo="Impuesto sobre la renta"
-          detalle="Retención según tramo"
+          detalle={`Retención ${textoTipoRenta(marcados.tipoRenta)}`}
           marcada={marcados.renta}
           alCambiar={(v) => {
             setMarcados((m) => ({ ...m, renta: v }));
@@ -134,6 +150,16 @@ function FormularioPerfil({
             setExito(null);
           }}
         />
+        {marcados.renta && (
+          <SelectorTipoRenta
+            tipo={marcados.tipoRenta ?? 'tramos'}
+            alCambiar={(tipoRenta) => {
+              setMarcados((m) => ({ ...m, tipoRenta }));
+              setError(null);
+              setExito(null);
+            }}
+          />
+        )}
       </View>
 
       <Tarjeta>
@@ -161,7 +187,7 @@ function FormularioPerfil({
           color={desglose.afp > 0 ? c.peligro : c.textoSuave}
         />
         <FilaDato
-          etiqueta="Renta (según tramo)"
+          etiqueta={`Renta (${textoTipoRenta(marcados.tipoRenta)})`}
           valor={desglose.renta > 0 ? formatoMonto(-desglose.renta) : '$0.00'}
           color={desglose.renta > 0 ? c.peligro : c.textoSuave}
         />
@@ -183,8 +209,10 @@ function FormularioPerfil({
       {exito && <Aviso tipo="exito" titulo={exito} />}
 
       <Text style={{ color: c.textoSuave, fontSize: 12 }}>
-        Cálculo con tablas fijas vigentes al momento del desarrollo. Renta sobre salario menos los descuentos de ISSS y AFP
-        que apliquen.
+        Cálculo con tablas fijas vigentes al momento del desarrollo.{' '}
+        {marcados.tipoRenta === 'fija'
+          ? 'Renta: 10% del salario bruto, como en servicios profesionales.'
+          : 'Renta por tramos sobre el salario menos los descuentos de ISSS y AFP que apliquen.'}
       </Text>
     </Pantalla>
   );

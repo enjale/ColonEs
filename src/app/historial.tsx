@@ -72,13 +72,16 @@ export default function Historial() {
     };
   }, [usuario]);
 
-  // Extraer todos los meses únicos en los que el usuario tiene movimientos
+  // Meses anteriores al actual con movimientos (HU09 CA04: el mes en curso, y cualquier fecha
+  // futura como un pendiente programado, no forman parte del historial)
   const mesesDisponibles = useMemo(() => {
     const mapa = new Map<string, { clave: string; titulo: string; mes: number; anio: number }>();
+    const hoy = new Date();
+    const mesEnCurso = hoy.getFullYear() * 12 + hoy.getMonth();
 
     const registrar = (fecha?: string, creado?: any) => {
       const ma = extraerMesYAnio(fecha, creado);
-      if (!ma) return;
+      if (!ma || ma.anio * 12 + ma.mes >= mesEnCurso) return;
       const clave = `${ma.anio}-${String(ma.mes).padStart(2, '0')}`;
       if (!mapa.has(clave)) {
         mapa.set(clave, {
@@ -175,9 +178,6 @@ export default function Historial() {
     };
   }, [mesActual, gastos, ingresos, ahorros, perfil]);
 
-  const hoy = new Date();
-  const esMesEnCurso =
-    mesActual && hoy.getFullYear() === mesActual.anio && hoy.getMonth() === mesActual.mes;
   const reporteMes = mesActual ? reportes[claveReporte(mesActual.mes, mesActual.anio)] : undefined;
   const generadoEl: Date | undefined = reporteMes?.generado?.toDate?.();
 
@@ -213,7 +213,8 @@ export default function Historial() {
             Sin historial todavía
           </Text>
           <Text style={{ color: c.textoSuave, fontSize: 13, textAlign: 'center', maxWidth: 280, lineHeight: 18 }}>
-            A medida que registres gastos, ingresos o ahorros, aparecerán aquí organizados por mes con el desglose de tu saldo y gastos por categoría.
+            Aquí verás los meses ya cerrados, con el desglose de tu saldo y gastos por categoría. El mes en curso
+            lo consultas en Inicio y en Reporte de cierre.
           </Text>
         </Tarjeta>
       ) : (
@@ -271,24 +272,14 @@ export default function Historial() {
 
           {/* Estado del reporte */}
           <Tarjeta estilo={[ui.fila, { gap: espacio.md }]}>
-            <Ionicons
-              name={reporteMes ? 'document-text-outline' : esMesEnCurso ? 'flash-outline' : 'time-outline'}
-              size={22}
-              color={c.primario}
-            />
+            <Ionicons name={reporteMes ? 'document-text-outline' : 'time-outline'} size={22} color={c.primario} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.texto, fontWeight: '600' }}>
-                {reporteMes
-                  ? 'Reporte de cierre guardado'
-                  : esMesEnCurso
-                  ? 'Período en curso'
-                  : 'Sin reporte de cierre'}
+                {reporteMes ? 'Reporte de cierre guardado' : 'Sin reporte de cierre'}
               </Text>
               <Text style={{ color: c.textoSuave, fontSize: 12 }}>
                 {reporteMes
                   ? `${reporteMes.automatico ? 'Generado al cerrar el mes' : 'Generado manualmente'}${generadoEl ? ` el ${formatearFecha(generadoEl)}` : ''} · saldo final ${formatoMonto(reporteMes.saldoFinal)}`
-                  : esMesEnCurso
-                  ? 'Los totales se actualizan en tiempo real con cada movimiento.'
                   : 'Este mes no tiene un reporte de cierre generado.'}
               </Text>
             </View>

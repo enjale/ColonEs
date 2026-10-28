@@ -1,12 +1,23 @@
 // Cálculo de descuentos de ley (HU02). Funciones puras, sin dependencias de la UI.
-import { AFP, ISSS, TABLA_RENTA_MENSUAL } from '@/constants/tablasLey';
+import { AFP, ISSS, RENTA_SERVICIOS, TABLA_RENTA_MENSUAL } from '@/constants/tablasLey';
 
 export type Modalidad = 'semanal' | 'quincenal' | 'mensual';
 
 export const MODALIDADES: Modalidad[] = ['semanal', 'quincenal', 'mensual'];
 
-// Qué descuentos le aplican al usuario; se calculan solo los marcados
-export type DescuentosAplicables = { isss: boolean; afp: boolean; renta: boolean };
+// Cómo se retiene la renta: por tramos (asalariado) o 10% fijo (servicios profesionales)
+export type TipoRenta = 'tramos' | 'fija';
+
+export const TIPOS_RENTA: TipoRenta[] = ['tramos', 'fija'];
+
+// Qué descuentos le aplican al usuario; se calculan solo los marcados.
+// Sin tipoRenta (perfiles guardados antes de existir la opción) se calcula por tramos.
+export type DescuentosAplicables = { isss: boolean; afp: boolean; renta: boolean; tipoRenta?: TipoRenta };
+
+// "según tramo" o "10% fijo", para etiquetas del desglose
+export function textoTipoRenta(tipo: TipoRenta = 'tramos'): string {
+  return tipo === 'fija' ? '10% fijo' : 'según tramo';
+}
 
 export type Desglose = { bruto: number; isss: number; afp: number; renta: number; total: number; neto: number };
 
@@ -25,7 +36,11 @@ export function rentaMensual(baseGravada: number): number {
 function descuentosMensuales(brutoMensual: number, aplica: DescuentosAplicables) {
   const isss = aplica.isss ? Math.min(brutoMensual, ISSS.topeSalarioMensual) * ISSS.porcentaje : 0;
   const afp = aplica.afp ? brutoMensual * AFP.porcentaje : 0;
-  const renta = aplica.renta ? rentaMensual(brutoMensual - isss - afp) : 0;
+  const renta = !aplica.renta
+    ? 0
+    : aplica.tipoRenta === 'fija'
+    ? brutoMensual * RENTA_SERVICIOS.porcentaje
+    : rentaMensual(brutoMensual - isss - afp);
   return { isss, afp, renta };
 }
 

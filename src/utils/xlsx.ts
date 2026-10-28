@@ -1,20 +1,26 @@
 // Generador mínimo de archivos .xlsx (HU12) sin dependencias: un .xlsx es un ZIP con varios XML.
 // Se usa ZIP sin compresión (método "store"), que Excel, Google Sheets y LibreOffice abren sin problema.
 //
-// Celdas: texto → cadena; número → monto con formato $#,##0.00; Date → fecha dd/mm/aaaa.
+// Celdas: texto → cadena; número → monto con formato $#,##0.00; Date → fecha dd/mm/aaaa;
+// Formula → fórmula de Excel con su valor ya calculado; null → celda vacía.
 
-export type Celda = string | number | Date;
+// La fórmula va en inglés y con comas (así la guarda Excel); `valor` se muestra en apps que no calculan
+export type Formula = { formula: string; valor: number };
+
+export type Celda = string | number | Date | Formula | null;
 
 export type Hoja = {
   nombre: string;
   encabezados: string[];
   filas: Celda[][];
+  // Filas en negrita después de una fila vacía (ej. totales)
+  totales?: Celda[][];
   // Ancho de cada columna en caracteres
   anchos?: number[];
 };
 
 // Índices de estilo definidos en styles.xml (cellXfs)
-const ESTILO = { normal: 0, encabezado: 1, monto: 2, fecha: 3 };
+const ESTILO = { normal: 0, negrita: 1, monto: 2, fecha: 3, montoNegrita: 4 };
 
 const escaparXml = (texto: string) =>
   texto
@@ -39,18 +45,28 @@ function serialFecha(fecha: Date): number {
   return (Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()) - Date.UTC(1899, 11, 30)) / 86400000;
 }
 
-function celdaXml(valor: Celda, ref: string, encabezado = false): string {
+function celdaXml(valor: Celda, ref: string, negrita = false): string {
+  if (valor === null) return '';
   if (valor instanceof Date) return `<c r="${ref}" s="${ESTILO.fecha}"><v>${serialFecha(valor)}</v></c>`;
-  if (typeof valor === 'number') return `<c r="${ref}" s="${ESTILO.monto}"><v>${valor}</v></c>`;
-  const estilo = encabezado ? ESTILO.encabezado : ESTILO.normal;
+  const estiloMonto = negrita ? ESTILO.montoNegrita : ESTILO.monto;
+  if (typeof valor === 'number') return `<c r="${ref}" s="${estiloMonto}"><v>${valor}</v></c>`;
+  if (typeof valor === 'object') {
+    return `<c r="${ref}" s="${estiloMonto}"><f>${escaparXml(valor.formula)}</f><v>${valor.valor}</v></c>`;
+  }
+  const estilo = negrita ? ESTILO.negrita : ESTILO.normal;
   return `<c r="${ref}" s="${estilo}" t="inlineStr"><is><t xml:space="preserve">${escaparXml(valor)}</t></is></c>`;
 }
 
 function hojaXml(hoja: Hoja): string {
-  const filas = [hoja.encabezados, ...hoja.filas].map((fila, f) => {
-    const celdas = fila.map((valor, col) => celdaXml(valor, `${letraColumna(col)}${f + 1}`, f === 0)).join('');
-    return `<row r="${f + 1}">${celdas}</row>`;
-  });
+  // Encabezado en la fila 1, datos desde la 2, una fila vacía y luego los totales
+  const inicioTotales = hoja.filas.length + 3;
+  const filaXml = (fila: Celda[], numero: number, negrita: boolean) =>
+    `<row r="${numero}">${fila.map((valor, col) => celdaXml(valor, `${letraColumna(col)}${numero}`, negrita)).join('')}</row>`;
+  const filas = [
+    filaXml(hoja.encabezados, 1, true),
+    ...hoja.filas.map((fila, i) => filaXml(fila, i + 2, false)),
+    ...(hoja.totales ?? []).map((fila, i) => filaXml(fila, inicioTotales + i, true)),
+  ];
   const columnas = hoja.anchos?.length
     ? `<cols>${hoja.anchos.map((ancho, i) => `<col min="${i + 1}" max="${i + 1}" width="${ancho}" customWidth="1"/>`).join('')}</cols>`
     : '';
@@ -73,11 +89,12 @@ const ESTILOS_XML =
   '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="4">' +
+  '<cellXfs count="5">' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
   '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
   '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>' +
   '</cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';

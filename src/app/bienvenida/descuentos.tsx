@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Pantalla } from '@/components/Pantalla';
-import { Aviso, Boton, Casilla, FilaDato, Opciones, Separador, Tarjeta } from '@/components/ui';
+import { Aviso, Boton, Casilla, FilaDato, Opciones, SelectorTipoRenta, Separador, Tarjeta } from '@/components/ui';
 import { useSesion } from '@/context/sesion';
 import { espacio, useColores } from '@/theme/colores';
 import {
@@ -12,11 +12,12 @@ import {
   MODALIDADES,
   nombreModalidad,
   textoPorPeriodo,
+  textoTipoRenta,
 } from '@/utils/descuentos';
 import { formatoMonto } from '@/utils/formato';
 import { parsearMonto } from '@/utils/validacion';
 
-const NINGUNO: DescuentosAplicables = { isss: false, afp: false, renta: false };
+const NINGUNO: DescuentosAplicables = { isss: false, afp: false, renta: false, tipoRenta: 'tramos' };
 
 // HU02: elegir qué descuentos de ley aplican, ver el neto y guardar el perfil
 export default function BienvenidaDescuentos() {
@@ -27,7 +28,12 @@ export default function BienvenidaDescuentos() {
   const modalidad = MODALIDADES.find((m) => m === params.modalidad);
 
   const [tieneDescuentos, setTieneDescuentos] = useState(true);
-  const [marcados, setMarcados] = useState<DescuentosAplicables>({ isss: true, afp: true, renta: true });
+  const [marcados, setMarcados] = useState<DescuentosAplicables>({
+    isss: true,
+    afp: true,
+    renta: true,
+    tipoRenta: 'tramos',
+  });
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -61,13 +67,12 @@ export default function BienvenidaDescuentos() {
       setError(fallo);
       return;
     }
-    // Quitar el registro y la bienvenida de la pila para que "atrás" no regrese aquí
-    router.dismissAll();
-    router.replace('/inicio');
+    // Paso 3: ofrecer el ahorro automático (el perfil ya quedó guardado)
+    router.push('/bienvenida/ahorro');
   };
 
   return (
-    <Pantalla pie={<Boton titulo="Guardar y empezar" variante="exito" onPress={guardar} cargando={guardando} />}>
+    <Pantalla pie={<Boton titulo="Guardar y continuar" variante="exito" onPress={guardar} cargando={guardando} />}>
       <View style={{ gap: espacio.xs }}>
         <Text style={{ color: c.texto, fontSize: 24, fontWeight: '800' }}>¿Te hacen descuentos de ley?</Text>
         <Text style={{ color: c.textoSuave }}>
@@ -101,10 +106,16 @@ export default function BienvenidaDescuentos() {
           <Casilla titulo="AFP" detalle="Pensiones · 7.25%" marcada={marcados.afp} alCambiar={marcar('afp')} />
           <Casilla
             titulo="Impuesto sobre la renta"
-            detalle="Retención según tramo"
+            detalle={`Retención ${textoTipoRenta(marcados.tipoRenta)}`}
             marcada={marcados.renta}
             alCambiar={marcar('renta')}
           />
+          {marcados.renta && (
+            <SelectorTipoRenta
+              tipo={marcados.tipoRenta ?? 'tramos'}
+              alCambiar={(tipoRenta) => setMarcados({ ...marcados, tipoRenta })}
+            />
+          )}
         </View>
       )}
 
@@ -112,7 +123,13 @@ export default function BienvenidaDescuentos() {
         <FilaDato etiqueta={`Bruto ${periodo}`} valor={formatoMonto(desglose.bruto)} />
         {aplicados.isss && <FilaDato etiqueta="ISSS" valor={formatoMonto(-desglose.isss)} color={c.peligro} />}
         {aplicados.afp && <FilaDato etiqueta="AFP" valor={formatoMonto(-desglose.afp)} color={c.peligro} />}
-        {aplicados.renta && <FilaDato etiqueta="Renta" valor={formatoMonto(-desglose.renta)} color={c.peligro} />}
+        {aplicados.renta && (
+          <FilaDato
+            etiqueta={`Renta (${textoTipoRenta(aplicados.tipoRenta)})`}
+            valor={formatoMonto(-desglose.renta)}
+            color={c.peligro}
+          />
+        )}
         {desglose.total > 0 && (
           <FilaDato etiqueta="Total descuentos" valor={formatoMonto(-desglose.total)} color={c.peligro} />
         )}

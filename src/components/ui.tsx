@@ -5,6 +5,7 @@ import { ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, Switch, Tex
 
 import { Categoria, categorias, EstadoGasto } from '@/data/maqueta';
 import { espacio, radio, useColores } from '@/theme/colores';
+import { TipoRenta, TIPOS_RENTA } from '@/utils/descuentos';
 import { NOMBRES_DIAS, NOMBRES_MESES } from '@/utils/fechas';
 import { formatoMonto } from '@/utils/formato';
 
@@ -322,6 +323,26 @@ export function Opciones({
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+const OPCIONES_TIPO_RENTA = [
+  { titulo: 'Por tramos', detalle: 'Asalariado · tabla de Hacienda sobre salario menos ISSS y AFP' },
+  { titulo: '10% fijo', detalle: 'Servicios profesionales o independiente · 10% del monto bruto' },
+];
+
+// Se muestra debajo de la casilla de renta cuando está marcada (HU02)
+export function SelectorTipoRenta({ tipo, alCambiar }: { tipo: TipoRenta; alCambiar: (tipo: TipoRenta) => void }) {
+  const c = useColores();
+  return (
+    <View style={{ gap: espacio.sm, paddingLeft: espacio.lg }}>
+      <Text style={{ color: c.textoSuave, fontSize: 12, fontWeight: '600' }}>¿Cómo te retienen la renta?</Text>
+      <Opciones
+        seleccionada={TIPOS_RENTA.indexOf(tipo)}
+        alElegir={(i) => alCambiar(TIPOS_RENTA[i])}
+        opciones={OPCIONES_TIPO_RENTA}
+      />
     </View>
   );
 }

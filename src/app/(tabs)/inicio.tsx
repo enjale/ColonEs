@@ -114,7 +114,7 @@ export default function Inicio() {
 
     const anterior = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
     const reporte = calcularReporteMensual({
-      salarioNetoMensual: calcularDesglose(perfil.salarioBruto, 'mensual', perfil.descuentos).neto,
+      salarioMensual: calcularDesglose(perfil.salarioBruto, 'mensual', perfil.descuentos),
       ingresosExtra: ingresos,
       gastos,
       ahorros,

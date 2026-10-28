@@ -107,8 +107,10 @@ export default function Reporte() {
   const titulo = `${NOMBRES_MESES[mes]} ${anio}`;
 
   // El reporte es mensual aunque el pago sea quincenal o semanal
-  const salarioNetoMensual = perfil ? calcularDesglose(perfil.salarioBruto, 'mensual', perfil.descuentos).neto : 0;
-  const reporte = calcularReporteMensual({ salarioNetoMensual, ingresosExtra: ingresos, gastos, ahorros, mes, anio });
+  const salarioMensual = perfil
+    ? calcularDesglose(perfil.salarioBruto, 'mensual', perfil.descuentos)
+    : { bruto: 0, neto: 0 };
+  const reporte = calcularReporteMensual({ salarioMensual, ingresosExtra: ingresos, gastos, ahorros, mes, anio });
   const guardado = reportes[claveReporte(mes, anio)];
   const alDia = !!guardado && reporteAlDia(guardado, reporte);
 
@@ -170,9 +172,13 @@ export default function Reporte() {
           </View>
         </View>
         <Separador />
-        <FilaDato etiqueta="Ingresos totales" valor={formatoMonto(reporte.ingresos)} color={c.exito} />
-        <FilaDato etiqueta="  Salario neto" valor={formatoMonto(reporte.salarioNeto)} />
-        <FilaDato etiqueta="  Ingresos extra" valor={formatoMonto(reporte.ingresosExtra)} />
+        {/* Se lee como una cuenta: bruto − descuentos = neto; neto + extra = ingresos totales */}
+        <FilaDato etiqueta="Salario bruto" valor={formatoMonto(reporte.salarioBruto ?? 0)} />
+        <FilaDato etiqueta="Descuentos de ley" valor={formatoMonto(-(reporte.descuentosLey ?? 0))} />
+        <FilaDato etiqueta="Salario neto" valor={formatoMonto(reporte.salarioNeto)} />
+        <FilaDato etiqueta="Ingresos extra" valor={formatoMonto(reporte.ingresosExtra)} />
+        <Separador />
+        <FilaDato etiqueta="Ingresos totales" valor={formatoMonto(reporte.ingresos)} color={c.exito} fuerte />
         <FilaDato etiqueta="Gastos pagados" valor={formatoMonto(-reporte.gastado)} />
         <FilaDato etiqueta="Ahorro del mes" valor={formatoMonto(-reporte.ahorro)} />
         <Separador />
