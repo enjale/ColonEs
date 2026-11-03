@@ -1,0 +1,7 @@
+# Ignorar en EAS Build (sube .env para que la APK tenga las credenciales de Firebase)
+node_modules
+.expo
+.git
+.firebase
+*-debug.log*
+
